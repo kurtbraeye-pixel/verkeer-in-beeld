@@ -13,7 +13,7 @@ var store={cross:{items:[],vw:240,hw:240,arm:null},road:{items:[],roadW:280,orie
 var items=store.cross.items,roadS=store.road;
 var selId=null,uid=0,undoStack=[],redoStack=[],dir='bottom',curColor=COLORS[0],drag=null;
 var KEY='kruispunt-bouwer-v2';
-var APP_VERSION='v37';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
+var APP_VERSION='v38';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
 var ARMS=['top','bottom','left','right'];
 
 /* Zet bewaarde gegevens (localStorage of een geopend bestand) om naar de toestand van de app.
@@ -87,7 +87,9 @@ function renderSwatches(){
 }
 function renderPalette(){renderTiles();renderDpad();renderSwatches();}
 /* zoeken in het materiaal: toont alleen de passende tegels en klapt hun groepen open; leeg = alles zoals voordien */
-var ALIAS={agent_up:'politie agent bevoegd persoon',agent_side:'politie agent bevoegd persoon',light:'licht driekleurig',
+var ALIAS={b19:'smalle doorgang tegenliggers voorrang',b21:'smalle doorgang tegenliggers voorrang',b22:'fietser rood licht verkeerslicht',b23:'fietser rood licht verkeerslicht',
+  a7a:'versmalling smal',a7b:'versmalling smal',a7c:'versmalling smal',versmalling:'smalle doorgang wegversmalling',oprit:'uitrit garage inrit',aardeweg:'pad veldweg zandweg',huis:'woning gebouw',
+  agent_up:'politie agent bevoegd persoon',agent_side:'politie agent bevoegd persoon',light:'licht driekleurig',
   yield:'haaientanden driehoek voorrang',stop:'stoppen',priority:'voorrang',endpriority:'voorrang',b15:'voorrang',b17:'voorrang rechts',
   zebra:'oversteekplaats voetgangers',ped:'persoon wandelaar',bike:'fietser',tree:'boom',carD:'pech',truckD:'pech',tag:'letter',routepijl:'pijl route',
   f4a:'snelheid 30',f4b:'snelheid 30',school:'kinderen zone 30',a23:'school',f111:'fiets',f113:'fiets',f12a:'woonerf erf spelen',f12b:'woonerf erf einde',f99a:'voorbehouden weg fiets voetganger ruiter speed pedelec',f99b:'voorbehouden weg fiets voetganger',f99c:'voorbehouden weg tractor landbouw',f101a:'voorbehouden weg einde',f101b:'voorbehouden weg einde',f101c:'voorbehouden weg einde',f103:'voetgangerszone winkelstraat',f105:'voetgangerszone einde',speelstraat:'spelen kinderen c3',schoolstraat:'school kinderen c3',ruiter:'paard',f50:'fiets oversteekplaats',f111mark:'fietszone logo markering',c43:'snelheid',asfalt:'zijstraat'};
@@ -219,6 +221,10 @@ function roadPlace(it){
     return {x:CX+(v?off:0),y:CY+(v?0:off),rot:v?0:90,h:v?H:W};
   }
   if(t==='asfalt')return {x:CX,y:CY,rot:v?0:90,w:v?W:H,h:190};
+  if(t==='versmalling')return {x:v?CX+RW/2-30:CX,y:v?CY:CY+RW/2-30,rot:v?180:270};
+  if(t==='oprit')return {x:v?CX+RW/2+85:CX,y:v?CY+150:CY+RW/2+85,rot:v?90:0};
+  if(t==='aardeweg')return {x:v?CX+RW/2+200:CX-150,y:v?CY-150:CY+RW/2+200,rot:v?90:0};
+  if(t==='huis')return {x:v?CX+RW/2+230:CX+150,y:v?CY+150:CY+RW/2+230};
   if(t==='zebra'||t==='fietsoversteek')return {x:v?CX:250,y:v?250:CY,rot:v?0:90,w:Math.min(RW,560)};
   if(t==='tramrails')return {x:CX,y:CY,rot:v?0:90,h:v?H:W};
   if(t==='zigzag')return {x:v?CX+RW/2-16:CX,y:v?CY:CY+RW/2-16,rot:v?0:90,h:300};
@@ -392,7 +398,7 @@ function renderInspector(it){
     h+=insField('Afspelen: vertrekt als','<div class="seg">'+[0,1,2,3,4,5].map(function(n){
       return '<button type="button" data-order="'+n+'"'+((it.order||0)===n?' class="on"':'')+'>'+(n?n+'e':'–')+'</button>';}).join('')+'</div>');
     var RT=scene==='cross'?[['l','Links af'],['s','Rechtdoor'],['r','Rechts af']]:scene==='round'?[['r','1e afrit'],['s','2e afrit'],['l','3e afrit'],['u','Keren']]:
-      [['s','Rechtdoor'],['ml','Strook links'],['mr','Strook rechts'],['o','Hindernis voorbij'],['k','Kruisen'],['p','Stilstaan']].concat(countOf(['asfalt'])?[['l','Links af'],['r','Rechts af']]:[]);
+      [['s','Rechtdoor'],['ml','Strook links'],['mr','Strook rechts'],['o','Hindernis voorbij'],['k','Kruisen'],['p','Stilstaan']].concat(countOf(['versmalling'])?[['v','Smalle doorgang']]:[],countOf(['asfalt'])||offRoad(it)?[['l','Links af'],['r','Rechts af']]:[]);
     if(it.order&&RT&&it.type!=='ped')h+=insField('Rijdt','<div class="seg'+(RT.length>4?' wrap':'')+'">'+RT.map(function(o){
       return '<button type="button" data-route="'+o[0]+'"'+((it.route||'s')===o[0]?' class="on"':'')+'>'+o[1]+'</button>';}).join('')+'</div>');
   }
@@ -968,8 +974,8 @@ function routePts(it){
   function bez(a,k,b){for(var t=0;t<=1.0001;t+=.05){var u=1-t;pts.push(W2(u*u*a[0]+2*u*t*k[0]+t*t*b[0],u*u*a[1]+2*u*t*k[1]+t*t*b[1]));}}
   /* een voetganger steekt over en blijft dan staan */
   if(it.type==='ped')return [[it.x,it.y],[it.x+f[0]*300,it.y+f[1]*300]];
-  if(scene==='road'&&(route==='l'||route==='r')){var tr=roadTurn(it,route,f,r);if(tr)return clipPts(tr);}
-  if(scene==='road'&&['ml','mr','o','p','k'].indexOf(route)>-1)return clipPts(roadMove(it,route,f,r));
+  if(scene==='road'&&(route==='l'||route==='r')){var tr=offRoad(it)?roadEnter(it,route,f,r):roadTurn(it,route,f,r);if(tr)return clipPts(tr);}
+  if(scene==='road'&&['ml','mr','o','p','k','v'].indexOf(route)>-1)return clipPts(roadMove(it,route,f,r));
   if(scene==='round'){
     var R=store.round.R,Rl=(Math.round(R*.48)+22+R)/2,dx=it.x-CX,dy=it.y-CY,phi,dist=Math.hypot(dx,dy);
     /* wie al op de ring rijdt (ook een fietser op het fietspad van de rotonde), blijft op zijn eigen afstand van het midden */
@@ -1036,6 +1042,24 @@ function roadTurn(it,route,f,r){
   pts.push([B[0]+d[0]*1500,B[1]+d[1]*1500]);
   return pts;
 }
+/* rechte weg: staat het voertuig naast de rijbaan (uitrit, parking, aardeweg) en rijdt het er dwars naartoe? */
+function offRoad(it){
+  if(scene!=='road'||TYPES[it.type].kind!=='vehicle')return false;
+  var v=roadS.orient!=='h',lat=v?it.x-CX:it.y-CY,h=it.rot*Math.PI/180,f=[Math.sin(h),-Math.cos(h)];
+  var toward=v?-f[0]*Math.sign(lat):-f[1]*Math.sign(lat);   /* 1 = recht naar de weg toe */
+  return Math.abs(lat)>roadS.roadW/2-4&&toward>.7;
+}
+/* rechte weg: van naast de weg de rijbaan oprijden en rechts of links afslaan, tot in de rechterrijstrook */
+function roadEnter(it,route,f,r){
+  var d=route==='r'?r:[-r[0],-r[1]],RW=roadS.roadW,rd=[-d[1],d[0]];   /* rd = rechts van de nieuwe rijrichting */
+  var lane=[CX+rd[0]*RW/4,CY+rd[1]*RW/4],t=(lane[0]-it.x)*f[0]+(lane[1]-it.y)*f[1];
+  if(t<=0)return null;
+  var K=[it.x+f[0]*t,it.y+f[1]*t],rad=Math.min(t,route==='r'?60:110),A=[K[0]-f[0]*rad,K[1]-f[1]*rad],B=[K[0]+d[0]*rad,K[1]+d[1]*rad],pts=[[it.x,it.y]];
+  if(t-rad>1)pts.push(A);else A=[it.x,it.y];
+  for(var k=1;k<=20;k++){var tt=k/20,u=1-tt;pts.push([u*u*A[0]+2*u*tt*K[0]+tt*tt*B[0],u*u*A[1]+2*u*tt*K[1]+tt*tt*B[1]]);}
+  pts.push([B[0]+d[0]*1500,B[1]+d[1]*1500]);
+  return pts;
+}
 /* rechte weg: van rijstrook wisselen (ml/mr), een hindernis voorbijrijden (o) of aan de kant stilstaan (p).
    De route bestaat uit rechte stukken en zachte S-bochten; routeBlinks = wanneer de richtingaanwijzer knippert. */
 var LANE=128,routeBlinks=null;
@@ -1050,6 +1074,17 @@ function roadMove(it,route,f,r){
   if(route==='ml'||route==='mr'){straight(120);curve(220,route==='ml'?-LANE:LANE);straight(1500);}
   /* kruisen op een smalle weg: even naar rechts uitwijken en terug naar het midden, zonder richtingaanwijzer */
   else if(route==='k'){straight(10);curve(120,62);straight(90);curve(120,-62);straight(1500);bl=[];}
+  /* smalle doorgang: naar het midden van de weg, door de vernauwing, en terug naar de eigen rijstrook */
+  else if(route==='v'){
+    var Xv=(it.x-CX)*r[0]+(it.y-CY)*r[1],nv=null,half2=TYPES[it.type].h/2;
+    items.forEach(function(o){
+      if(o.type!=='versmalling')return;
+      var F=(o.x-it.x)*f[0]+(o.y-it.y)*f[1],hl=o.h*(o.s||1)/2;
+      if(F+hl>0&&(!nv||F<nv.F))nv={F:F,hl:hl};
+    });
+    var near=nv?nv.F-nv.hl:300,long=nv?nv.hl*2:200;
+    straight(near-half2-150);curve(140,-Xv);straight(long+half2*2+10);curve(140,Xv);straight(1500);bl=[];
+  }
   else if(route==='p'){
     /* tot tegen de rechterkant van de weg en daar blijven staan */
     var X0=(it.x-CX)*r[0]+(it.y-CY)*r[1],dx=Math.max(10,roadS.roadW/2-X0-TYPES[it.type].w/2-8);
@@ -1262,8 +1297,9 @@ document.getElementById('bAbout').onclick=function(){
    Na een nieuwe versie met NEWS verschijnt het altijd één keer, met de vernieuwingen bij de juiste stap.
    Bij een nieuwe versie: NEWS.id aanpassen en de items vervangen (step = 1, 2 of 3). */
 var WELCOME_OFF='verkeer-welkom-uit',NEWS_SEEN='verkeer-nieuws-gezien';
-var NEWS={id:'v37',items:[
-  {step:2,t:'Onderborden: klik op een voorrangsbord, stopbord, C1 of F19 en kies bij "Onderbord" bijvoorbeeld een afstand, de afbuigende voorrangsweg of "fietsers uit beide richtingen".'}
+var NEWS={id:'v38',items:[
+  {step:1,t:'Zeven nieuwe voorbeelden uit les 10: smalle doorgang (B19 en B21), een uitrit, een parking of een aardeweg verlaten, en de fietser die door het rode licht mag (B22 en B23).'},
+  {step:2,t:'Nieuw in het materiaal: de borden B19, B21, B22, B23 en A7, en bij de bermen een vernauwing, een uitrit, een aardeweg en een huis.'}
 ]};
 function welcomeOff(){try{return localStorage.getItem(WELCOME_OFF)==='1';}catch(e){return false;}}
 function newsUnseen(){try{return localStorage.getItem(NEWS_SEEN)!==NEWS.id;}catch(e){return false;}}

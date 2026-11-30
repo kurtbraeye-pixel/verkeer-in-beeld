@@ -165,8 +165,49 @@ var PRESETS=[
       go(I('car',564,620,{color:C.red}),1),go(I('car',564,770,{color:C.blue}),1),
       hold(go(I('bike',128,545,{rot:60,color:C.green}),1),186,2),
       tagAt(505,620,'A'),tagAt(505,770,'B'),tagAt(95,480,'C')]);
+  }},
+  {id:'p19',label:'Smalle doorgang: voorrang op tegenliggers (B21)',roadW:280,
+    q:{question:'A en B komen tegelijk aan de smalle doorgang. Wie mag eerst?',answers:['A: hij heeft voorrang op tegenliggers (B21)','B: hij komt van rechts','Wie het eerst aankomt','Allebei tegelijk, ze passen er net door'],correct:0},
+    build:function(){return narrowRoad(true);}},
+  {id:'p20',label:'Smalle doorgang: voorrang aan tegenliggers (B19)',roadW:280,
+    q:{question:'A ziet het bord B19. Wat doet A?',answers:['Wachten tot B door de smalle doorgang is','Doorrijden, want hij was er eerst','Doorrijden, want B komt van links','Claxonneren en doorrijden'],correct:0},
+    build:function(){return narrowRoad(false);}},
+  {id:'p21',label:'Uitrit verlaten: voorrang verlenen',roadW:280,
+    q:{question:'C wil zijn uitrit verlaten en komt van rechts voor A. Wie mag eerst?',answers:['A: wie een uitrit verlaat, verleent voorrang','C: voorrang van rechts','Wie het eerst vertrekt','C, als hij zijn richtingaanwijzer aanzet'],correct:0},
+    build:function(){
+    return [I('stoep',325,430,{w:70,h:860}),I('stoep',675,430,{w:70,h:860}),I('oprit',755,560,{rot:90,w:96,h:230}),I('huis',875,360,{w:180,h:220})].concat(
+      edgeLines(372,628),[I('dashed',500,430,{h:860}),
+      go(I('car',570,760,{color:C.red}),1),go(I('car',805,560,{rot:270,color:C.blue}),2,'r'),
+      tagAt(510,760,'A'),tagAt(805,630,'C')]);
+  }},
+  {id:'p22',label:'Parking verlaten: voorrang verlenen',roadW:280,
+    q:{question:'C verlaat de parking en komt van rechts voor A. Wie mag eerst?',answers:['A: wie een parking verlaat, verleent voorrang','C: voorrang van rechts','Wie het eerst aan de rijbaan is','C, want A moet vertragen'],correct:0},
+    build:function(){
+    var out=[I('asfalt',190,430,{w:340,h:420})],y;
+    for(y=240;y<=600;y+=90)out.push(I('solid',85,y,{rot:90,h:130}));
+    return out.concat([I('solid',372,110,{h:220}),I('solid',372,750,{h:220}),I('solid',628,430,{h:860}),I('dashed',500,430,{h:860}),I('e9a',330,190,{rot:180,s:.7}),
+      I('car',85,285,{rot:270,color:C.white}),I('car',85,375,{rot:270,color:C.yellow}),I('car',85,465,{rot:270,color:C.green}),
+      go(I('car',430,110,{rot:180,color:C.blue}),1),go(I('car',250,570,{rot:90,color:C.red}),2,'r'),
+      tagAt(370,110,'A'),tagAt(250,630,'C')]);
+  }},
+  {id:'p23',label:'Aardeweg verlaten: voorrang verlenen',roadW:280,
+    q:{question:'C komt van een aardeweg rechts van A. Wie mag eerst?',answers:['A: wie een aardeweg verlaat, verleent voorrang','C: voorrang van rechts','Wie het eerst aan de kruising is','C, want hij moet al lang wachten'],correct:0},
+    build:function(){
+    return [I('aardeweg',830,400,{rot:90,w:100,h:380})].concat(edgeLines(372,628),[I('dashed',500,430,{h:860}),
+      go(I('car',570,760,{color:C.red}),1),go(I('car',830,400,{rot:270,color:C.green}),2,'r'),
+      tagAt(510,760,'A'),tagAt(830,340,'C')]);
   }}
 ];
+/* smalle doorgang: vernauwing aan beide kanten; prA = A (van onder) heeft voorrang (B21), anders B (van boven) */
+function narrowRoad(prA){
+  var a=go(I('car',570,760,{color:C.red}),1,'v'),b=go(I('car',430,90,{rot:180,color:C.blue}),1,'v');
+  if(prA)hold(b,30,2);else hold(a,30,2);
+  return [I('versmalling',390,430,{w:60,h:180}),I('versmalling',610,430,{rot:180,w:60,h:180}),
+    I('solid',372,170,{h:340}),I('solid',372,690,{h:340}),I('solid',628,170,{h:340}),I('solid',628,690,{h:340}),
+    I('dashed',500,160,{h:320}),I('dashed',500,700,{h:320}),
+    I(prA?'b21':'b19',680,640),I(prA?'b19':'b21',320,220,{rot:180}),
+    a,b,tagAt(510,760,'A'),tagAt(370,90,'B')];
+}
 /* ---------- voorbeeldsituaties (kruispunt) ---------- */
 function carX(dirName,color,off){
   off=off||0;
@@ -255,8 +296,24 @@ var XPRESETS=[
     build:function(){return gateStreet('speelstraat');}},
   {id:'c11',label:'Schoolstraat: hek net na het kruispunt',vw:240,hw:240,arm:null,
     q:{question:'Wie mag voorbij het hek de schoolstraat in?',answers:['Fietser C en voetganger D; de auto\'s A en B slaan links of rechts af','Iedereen, als hij stapvoets rijdt','Alleen voetganger D','Niemand: het hek sluit de straat'],correct:0},
-    build:function(){return gateStreet('schoolstraat');}}
+    build:function(){return gateStreet('schoolstraat');}},
+  {id:'c12',label:'Fietser mag rechts af door rood licht (B22)',vw:240,hw:240,arm:null,
+    q:{question:'Het licht voor fietser C is rood, maar onder het licht hangt bord B22. Wat mag C?',answers:['Rechts afslaan zonder te stoppen, maar voorrang verlenen aan A en B','Niets: bij rood licht moet hij altijd stoppen','Rechts afslaan; A en B moeten hem laten voorgaan','Rechtdoor rijden zonder te stoppen'],correct:0},
+    build:function(){return redBike(true);}},
+  {id:'c13',label:'Fietser mag rechtdoor door rood licht (B23)',vw:240,hw:240,arm:null,
+    q:{question:'Fietser C mag door het rode licht rechtdoor rijden (B23). Aan wie moet hij voorrang verlenen?',answers:['Aan A, want hij kruist zijn weg','Aan A en B','Aan niemand: het bord geeft hem voorrang','Alleen aan de auto naast hem'],correct:0},
+    build:function(){return redBike(false);}}
 ];
+/* fietser C aan een rood licht met B22 (rechts af) of B23 (rechtdoor); A fietst op het fietspad, B steekt over op het zebrapad */
+function redBike(right){
+  return [I('fietspad',600,705,{w:40,h:310}),I('fietspad',190,530,{rot:90,w:40,h:380}),I('fietspad',810,530,{rot:90,w:40,h:380}),
+    I('zebra',660,420,{rot:90,w:180,h:56}),
+    I('light',650,650,{state:'red'}),I(right?'b22':'b23',700,690,{s:.6}),I('light',290,600,{rot:90,state:'green'}),
+    I('car',540,690,{color:C.white}),
+    go(I('bike',120,530,{rot:90,color:C.blue}),1),go(I('ped',660,250,{rot:180,color:C.orange}),1),
+    go(I('bike',600,720,{color:C.green}),2,right?'r':'s'),
+    tagAt(120,480,'A'),tagAt(715,250,'B'),tagAt(645,770,'C')];
+}
 
 /* ---------- voorbeeldsituaties (rotonde) ----------
    Midden (500,430), buitenstraal 250, armen van 240 breed. Op de rotonde rijdt men in tegenwijzerzin:

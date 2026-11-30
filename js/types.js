@@ -301,6 +301,28 @@ function turnBan(right){
   var arrow='<path fill="'+INK+'" d="'+PIC.c31a+'"/>';
   return ringPlate('#fff',(right?mirror(arrow):arrow)+banBar(5.4));
 }
+/* A7: twee lijnen die de rijbaan smaller maken; v = a (beide kanten), b (links), c (rechts) */
+function narrowLines(v){
+  var L='M-4.3 -60.7V-53.7L-8.7 -47.2V-32.7',R='M4.3 -60.7V-53.7L8.7 -47.2V-32.7';
+  if(v==='b')R='M4.4 -60.7V-32.7';
+  if(v==='c')L='M-4.4 -60.7V-32.7';
+  return '<path d="'+L+R+'" fill="none" stroke="'+INK+'" stroke-width="4.6" stroke-linejoin="miter"/>';
+}
+/* B22/B23: B1 met een gele fiets en een gele pijl (rechts af of rechtdoor).
+   De fiets is één geel silhouet (volle wielen, tandwiel, buizen, zadel en stuur met haak) met één zwarte rand errond:
+   eerst alles in het zwart en iets dikker, daarna alles in het geel erover. */
+function cycleYield(right){
+  var Y='#e6b93a';
+  function bike(col,grow){
+    var w=1.5+grow;
+    return '<g fill="'+col+'"><circle cx="-9.5" cy="-65.4" r="'+(5.9+grow/2)+'"/><circle cx="9.4" cy="-65.4" r="'+(5.9+grow/2)+'"/><circle cx="-1.8" cy="-64.3" r="'+(1.7+grow/2)+'"/></g>'+
+      '<path d="M-1.7 -66L-5.2 -74.2M-1.7 -66L7 -73.6L9.4 -68M6.4 -73.7H10.6A1.6 1.6 0 0 0 10.6 -76.9H6.8M-7.6 -74.4H-2.6" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  var ar=right?'M-6.1 -51.6H3.2V-53.3L6.2 -49.2L3.2 -45.1V-46.8H-6.1Z':'M-2.4 -42.6V-51H-4.1L0 -55.1L4.1 -51H2.4V-42.6Z';
+  return '<polygon points="-36,-84 36,-84 0,-20" fill="#f4f4f1" stroke="'+RED+'" stroke-width="10" stroke-linejoin="round"/>'+
+    bike(INK,.6)+bike(Y,0)+
+    '<path d="'+ar+'" fill="'+Y+'" stroke="'+INK+'" stroke-width=".3" stroke-linejoin="miter"/>';
+}
 /* B15: de hoofdweg is een brede balk (bijna een vijfde van de bordbreedte) met een punt boven en een zwaluwstaart onder;
    de zijweg(en) zijn smalle balken: dwars (a, c, f) of schuin naar achter (b, g) of naar voor (d, e) */
 function b15arm(sx,sy,ex,ey,t){
@@ -518,6 +540,19 @@ var TYPES={
   b17:{label:'Voorrang van rechts (B17)',kind:'object',follow:true,w:80,h:150,draw:function(){
     return signWrap(warnPlate('<path d="M-10.5 -52.5L10.5 -31.5M10.5 -52.5L-10.5 -31.5" stroke="'+INK+'" stroke-width="6.2" fill="none"/>'));
   }},
+  b19:{label:'Voorrang aan tegenliggers (B19)',kind:'object',follow:true,w:68,h:150,draw:function(){
+    /* zwarte pijl naar onder (tegenligger), rode pijl naar boven (wie wacht) */
+    return signWrap(ringPlate('#fff',arrowLine(-9.2,-61,-9.2,-29.5,4.2,11.3,5.35,INK)+arrowLine(9.2,-29.5,9.2,-61,4.2,11.3,5.35,RED)));
+  }},
+  b21:{label:'Voorrang op tegenliggers (B21)',kind:'object',follow:true,w:56,h:150,draw:function(){
+    /* staand blauw bord: rode pijl naar onder (tegenligger wacht), witte pijl naar boven */
+    return signWrap(squarePlate(76,arrowLine(-10.6,-75.9,-10.6,-25.9,5.4,14.4,8.05,RED)+arrowLine(10.7,-26.2,10.7,-75.6,5.6,14.1,8.3,'#fff')));
+  }},
+  b22:{label:'Fietser mag rechts af door rood (B22)',kind:'object',follow:true,w:80,h:150,draw:function(){return signWrap(cycleYield(true));}},
+  b23:{label:'Fietser mag rechtdoor door rood (B23)',kind:'object',follow:true,w:80,h:150,draw:function(){return signWrap(cycleYield(false));}},
+  a7a:{label:'Rijbaanversmalling (A7a)',kind:'object',follow:true,w:80,h:150,draw:function(){return signWrap(warnPlate(narrowLines('a')));}},
+  a7b:{label:'Rijbaanversmalling links (A7b)',kind:'object',follow:true,w:80,h:150,draw:function(){return signWrap(warnPlate(narrowLines('b')));}},
+  a7c:{label:'Rijbaanversmalling rechts (A7c)',kind:'object',follow:true,w:80,h:150,draw:function(){return signWrap(warnPlate(narrowLines('c')));}},
   a21:{label:'Oversteekplaats voetgangers (A21)',kind:'object',follow:true,w:80,h:150,draw:function(){
     return signWrap(warnPlate('<path fill="'+INK+'" fill-rule="evenodd" d="'+PIC.a21+'"/>'));
   }},
@@ -760,6 +795,38 @@ var TYPES={
   asfalt:{label:'Zijweg (asfalt)',kind:'base',stretch:'wh',w:400,h:190,tw:70,th:50,draw:function(it){
     return '<rect x="'+(-it.w/2)+'" y="'+(-it.h/2)+'" width="'+it.w+'" height="'+it.h+'" fill="#6f6a64"/>';
   }},
+  /* vernauwing: berm met stoeprand die schuin de rijbaan in komt; de rechte kant (links in het onderdeel) ligt tegen de rand van de weg.
+     Een witte kantlijn volgt de vernauwing, zodat ze aansluit op de kantlijnen van de weg. */
+  versmalling:{label:'Vernauwing (smalle doorgang)',kind:'base',stretch:'wh',w:60,h:220,tw:40,th:90,draw:function(it){
+    var w=it.w,h=it.h,t=Math.min(h/3,w*1.7),x0=-w/2,x1=w/2,y0=-h/2,y1=h/2;
+    var pts=[[x0,y0],[x1,y0+t],[x1,y1-t],[x0,y1]].map(function(q){return f(q[0])+','+f(q[1]);}).join(' ');
+    var ln=[[x0+12,y0],[x1+12,y0+t],[x1+12,y1-t],[x0+12,y1]].map(function(q){return f(q[0])+','+f(q[1]);}).join(' ');
+    return '<polygon points="'+pts+'" fill="#6fae74" stroke="#d9d5cb" stroke-width="6" stroke-linejoin="round"/>'+
+      '<polyline points="'+ln+'" fill="none" stroke="'+WHITE+'" stroke-width="5" stroke-linejoin="round"/>';
+  }},
+  /* uitrit (oprit) van een woning: klinkers over de stoep of berm tot aan de rijbaan; h = lengte naar de weg toe */
+  oprit:{label:'Uitrit (oprit)',kind:'base',stretch:'wh',w:96,h:170,tw:50,th:70,draw:function(it){
+    var r='x="'+(-it.w/2)+'" y="'+(-it.h/2)+'" width="'+it.w+'" height="'+it.h+'"';
+    return '<rect '+r+' fill="#c9c3b8" stroke="#a49d91" stroke-width="3"/><rect '+r+' fill="url(#paving)"/>';
+  }},
+  /* aardeweg: onverhard pad met twee wielsporen en gras in het midden */
+  aardeweg:{label:'Aardeweg (onverhard)',kind:'base',stretch:'wh',w:110,h:400,tw:50,th:90,draw:function(it){
+    var w=it.w,h=it.h,tr=w*.2;
+    return '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="6" fill="#bf9f6b" stroke="#a5855a" stroke-width="2"/>'+
+      '<rect x="'+f(-w*.3-tr/2)+'" y="'+(-h/2)+'" width="'+f(tr)+'" height="'+h+'" fill="#a9895b"/>'+
+      '<rect x="'+f(w*.3-tr/2)+'" y="'+(-h/2)+'" width="'+f(tr)+'" height="'+h+'" fill="#a9895b"/>'+
+      '<rect x="'+f(-w*.09)+'" y="'+(-h/2)+'" width="'+f(w*.18)+'" height="'+h+'" fill="#8dbb7c" opacity=".85"/>';
+  }},
+  /* huis in bovenaanzicht: zadeldak met de nok in de lengte; de bovenste (lichtere) helft vangt het licht */
+  huis:{label:'Huis',kind:'object',stretch:'wh',w:170,h:210,tw:60,th:70,draw:function(it){
+    var w=it.w,h=it.h,c='#b4553b',x0=-w/2,y0=-h/2,sh=STYLE.shadow;
+    return '<rect x="'+(x0+sh[0])+'" y="'+(y0+sh[1])+'" width="'+w+'" height="'+h+'" rx="3" fill="#000" opacity=".18"/>'+
+      '<rect x="'+x0+'" y="'+y0+'" width="'+f(w/2)+'" height="'+h+'" fill="'+shade(c,.25)+'"/>'+
+      '<rect x="0" y="'+y0+'" width="'+f(w/2)+'" height="'+h+'" fill="'+c+'"/>'+
+      '<rect x="'+x0+'" y="'+y0+'" width="'+w+'" height="'+h+'" rx="3" fill="none" stroke="'+edge(c)+'" stroke-width="'+STYLE.lw.big+'"/>'+
+      '<path d="M0 '+y0+'V'+(-y0)+'" stroke="'+edge(c)+'" stroke-width="'+STYLE.lw.detail+'"/>'+
+      '<rect x="'+f(w*.18)+'" y="'+f(y0+h*.2)+'" width="18" height="22" fill="#9b9690" stroke="'+edge('#9b9690')+'" stroke-width="'+STYLE.lw.fine+'"/>';
+  }},
   parkeer:{label:'Parkeerstrook',kind:'base',stretch:'wh',w:130,h:500,tw:70,th:90,draw:function(it){
     var s='<rect x="'+(-it.w/2)+'" y="'+(-it.h/2)+'" width="'+it.w+'" height="'+it.h+'" fill="#7c7872" stroke="#625e59" stroke-width="2"/>',y;
     for(y=-it.h/2+10;y<it.h/2-2;y+=140)s+='<rect x="'+(-it.w/2)+'" y="'+y+'" width="'+it.w+'" height="4" fill="'+WHITE+'" opacity=".9"/>';
@@ -915,7 +982,7 @@ var LINES=['solid','dashed','ydashed','tsolid','tdashed'];
 var BERMS=['midberm','grasberm','verhardeberm','stoep','fietspad','parkeer'];
 var LANEMARKS=['stopline','sharks','arrow_s','arrow_r','arrow_l','arrow_sr','arrow_sl','arrow_mr','arrow_ml','bikesym'];
 /* alles op een paal (borden, lichten): die komen op de hoek rechts van de naderende bestuurder */
-var POSTS=['light','stop','yield','priority','endpriority','b15','b17',
+var POSTS=['light','stop','yield','priority','endpriority','b15','b17','b19','b21','b22','b23','a7a','a7b','a7c',
   'a21','a25','c3','c31a','c31b','c43','d5','d7','e1','e3','e9a','f19','f49','f50','a23','f4a','f4b','school','f111','f113','f12a','f12b','f99a','f99b','f99c','f101a','f101b','f101c','f103','f105','speelstraat','schoolstraat','noentry','ahead','mergesign','mergesign_l','lanesign','workwarn'];
 
 var SECTIONS=[
@@ -923,8 +990,8 @@ var SECTIONS=[
   /* één verkeerslicht; de kleur (rood, oranje, groen) kies je in het eigenschappenpaneel */
   {el:'t-light',entries:[{type:'light',state:'red',label:'Verkeerslicht'}]},
   /* verkeersborden per reeks, zoals de officiële indeling (A gevaar, B voorrang, C verbod, D gebod, F aanwijzing) */
-  {el:'t-sign-a',entries:[{type:'a21'},{type:'a23'},{type:'a25'},{type:'workwarn'}]},
-  {el:'t-sign-b',entries:[{type:'yield'},{type:'stop'},{type:'priority'},{type:'endpriority'},{type:'b15'},   /* de zijweg kies je in het eigenschappenpaneel */{type:'b17'}]},
+  {el:'t-sign-a',entries:[{type:'a7a'},{type:'a7b'},{type:'a7c'},{type:'a21'},{type:'a23'},{type:'a25'},{type:'workwarn'}]},
+  {el:'t-sign-b',entries:[{type:'yield'},{type:'stop'},{type:'priority'},{type:'endpriority'},{type:'b15'},   /* de zijweg kies je in het eigenschappenpaneel */{type:'b17'},{type:'b19'},{type:'b21'},{type:'b22'},{type:'b23'}]},
   {el:'t-sign-c',entries:[{type:'noentry'},{type:'c3'},{type:'c31a'},{type:'c31b'},
     {type:'c43',text:'50'}]},   /* de snelheid kies je in het eigenschappenpaneel */
   {el:'t-sign-d',entries:[{type:'ahead'},{type:'d5'},{type:'d7'}]},
@@ -933,7 +1000,7 @@ var SECTIONS=[
   {el:'t-mark',entries:[{type:'solid'},{type:'dashed'},{type:'ydashed'},{type:'stopline'},{type:'sharks'},{type:'zebra'},{type:'fietsoversteek'},{type:'f111mark'},{type:'vlak'},
     {type:'arrow_s'},{type:'arrow_r'},{type:'arrow_l'},{type:'arrow_sr'},{type:'arrow_sl'},{type:'arrow_mr'},{type:'arrow_ml'},
     {type:'bikesym'},{type:'opstelvak'},{type:'zigzag'},{type:'tramrails'}]},
-  {el:'t-berm',entries:[{type:'midberm'},{type:'grasberm'},{type:'verhardeberm'},{type:'stoep'},{type:'fietspad'},{type:'suggestie'},{type:'parkeer'},{type:'asfalt'}]},
+  {el:'t-berm',entries:[{type:'midberm'},{type:'grasberm'},{type:'verhardeberm'},{type:'stoep'},{type:'fietspad'},{type:'suggestie'},{type:'parkeer'},{type:'asfalt'},{type:'versmalling'},{type:'oprit'},{type:'aardeweg'},{type:'huis'}]},
   {el:'t-works',entries:[{type:'workwarn'},{type:'tsolid'},{type:'tdashed'},{type:'barrier'},{type:'cone'},{type:'baken'}]},
   {el:'t-obst',entries:[{type:'tree'},{type:'carD'},{type:'truckD'},{type:'triangleI'},{type:'kuil'}]},
   {el:'t-agent',entries:[{type:'agent_up',label:'Arm omhoog'},{type:'agent_side',label:'Arm opzij'}]},
@@ -983,7 +1050,7 @@ function sanitizeItem(raw){
   if(raw.pace>=20&&raw.pace<=400)it.pace=num(raw.pace,0);   /* eigen snelheid bij afspelen (voorbeeldsituaties) */
   if(raw.order>=1&&raw.order<=9)it.order=Math.floor(raw.order);
   if(it.order&&raw.hold>0&&raw.order2>it.order&&raw.order2<=9){it.hold=clamp(num(raw.hold,0),10,2000);it.order2=Math.floor(raw.order2);}   /* stopt na hold px en rijdt verder in stap order2 */   /* volgorde bij afspelen */
-  if(it.order&&['s','l','r','u','ml','mr','o','p','k'].indexOf(raw.route)>-1)it.route=raw.route;
+  if(it.order&&['s','l','r','u','ml','mr','o','p','k','v'].indexOf(raw.route)>-1)it.route=raw.route;
   if(d.signals&&['l','r','h'].indexOf(raw.blink)>-1)it.blink=raw.blink;
   if(d.signals&&raw.brake===true)it.brake=true;
   if(d.stretch||raw.type==='vlak'){
