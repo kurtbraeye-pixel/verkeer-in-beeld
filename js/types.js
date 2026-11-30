@@ -152,6 +152,11 @@ function glyph(ch,w,h,sw){
     case 'N':return 'M0 '+f(h+e)+'V0L'+f(w)+' '+f(h)+'V'+f(-e);
     case 'E':return 'M'+f(w)+' 0H0V'+f(h)+'H'+f(w)+'M0 '+f(h/2)+'H'+f(w*.88);
     case 'F':return 'M'+f(w)+' 0H0V'+f(h+e)+'M0 '+f(h*.48)+'H'+f(w*.85);
+    case 'I':return 'M'+f(r)+' '+f(-e)+'V'+f(h+e);
+    case 'D':ru=w*.55;return 'M0 0H'+f(w-ru)+arc(ru,ru,0,1,[w,ru])+'V'+f(h-ru)+arc(ru,ru,0,1,[w-ru,h])+'H0Z';
+    case 'R':ru=h*.28;return 'M0 '+f(h+e)+'V0H'+f(w-ru)+arc(ru,ru,0,1,[w-ru,2*ru])+'H0M'+f(w*.45)+' '+f(2*ru)+'L'+f(w)+' '+f(h+e);
+    case 'G':return 'M'+f(w)+' '+f(r*.95)+arc(r,r,0,0,[0,r])+'V'+f(h-r)+arc(r,r,0,0,[w,h-r])+'V'+f(h*.56)+'H'+f(w*.52);
+    case 'A':return 'M'+f(-e*.3)+' '+f(h+e)+'L'+f(r)+' '+f(-e*.6)+'L'+f(w+e*.3)+' '+f(h+e)+'M'+f(w*.18)+' '+f(h*.68)+'H'+f(w*.82);
   }
   /* kleine letters: x-hoogte vanaf xt tot onderaan */
   var xt=h*.3,xr=(h-xt)/2,cy=xt+xr;
@@ -171,6 +176,8 @@ function glyph(ch,w,h,sw){
     case 'p':return ell(r,cy,r,xr)+'M0 '+f(xt-e)+'V'+f(h*1.32);
     case 'g':return ell(r,cy,r,xr)+'M'+f(w)+' '+f(xt-e)+'V'+f(h*1.08)+'Q'+f(w)+' '+f(h*1.32)+' '+f(r)+' '+f(h*1.32)+'Q'+f(w*.2)+' '+f(h*1.32)+' '+f(w*.06)+' '+f(h*1.16);
     case 'l':return 'M'+f(r)+' 0V'+f(h+e);
+    case 'm':var q=w/4,hy=xt+xr*.9;return 'M0 '+f(xt-e)+'V'+f(h+e)+'M0 '+f(hy)+'Q0 '+f(xt)+' '+f(q)+' '+f(xt)+'Q'+f(2*q)+' '+f(xt)+' '+f(2*q)+' '+f(hy)+'V'+f(h+e)+
+      'M'+f(2*q)+' '+f(hy)+'Q'+f(2*q)+' '+f(xt)+' '+f(3*q)+' '+f(xt)+'Q'+f(w)+' '+f(xt)+' '+f(w)+' '+f(hy)+'V'+f(h+e);
     case 'z':return 'M0 '+f(xt)+'H'+f(w)+'L0 '+f(h)+'H'+f(w);
     case 'v':return 'M0 '+f(xt-e)+'L'+f(r)+' '+f(h)+'L'+f(w)+' '+f(xt-e);
     case 'U':return 'M0 0V'+f(h-r)+arc(r,r,0,0,[w,h-r])+'V0';
@@ -183,7 +190,7 @@ function sShape(w,h,oy){
   var r=w/2,ru=h*.24,rl=h/2-ru;
   return 'M'+P(pt(r,oy+ru,r,ru,-28))+arc(r,ru,1,0,[r,oy+2*ru])+arc(r,rl,1,1,pt(r,oy+2*ru+rl,r,rl,152));
 }
-var NARROW={'1':.62,'i':.35,'l':.35,'t':.7,'r':.65,'s':.85,' ':.7};
+var NARROW={'1':.62,'i':.35,'l':.35,'t':.7,'r':.65,'s':.85,' ':.7,'I':.35,'m':1.45};
 /* tekst gecentreerd op (cx,cy); W = breedte van één teken, H = hoogte, buitenmaten */
 function letters(str,cx,cy,W,H,gap,sw,col){
   var e=sw/2,ws=[],tot=-gap,i,x,d='';
@@ -820,6 +827,90 @@ function kidsInner(){
 }
 function dims(it){var b=baseDims(it),s=TYPES[it.type].stretch?1:it.s;return [b[0]*s,b[1]*s];}
 
+/* ---------- onderborden (G Ia/Ib afstand, G VIII afbuigende voorrangsweg, M fietsers en bromfietsers) ----------
+   Een onderbord is een eigenschap van het bord (it.sub, bij afstand ook it.dist) en hangt net onder het bord aan dezelfde paal.
+   Maten: 1 eenheid ≈ 12,5 mm (B1 = 900 mm = 72 eenheden). */
+/* pijl van (x1,y1) naar (x2,y2) met een gevulde punt */
+function arrowLine(x1,y1,x2,y2,sw,hl,hw,col){
+  var dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,bx=x2-ux*hl,by=y2-uy*hl;
+  return '<path d="M'+f(x1)+' '+f(y1)+'L'+f(bx+ux*.5)+' '+f(by+uy*.5)+'" stroke="'+col+'" stroke-width="'+sw+'"/>'+
+    '<path d="M'+f(x2)+' '+f(y2)+'L'+f(bx-uy*hw)+' '+f(by+ux*hw)+'L'+f(bx+uy*hw)+' '+f(by-ux*hw)+'Z" fill="'+col+'"/>';
+}
+/* bromfiets in zijaanzicht (pictogram), wielen op (±13,0) zoals bij bicycle(); rijdt naar rechts */
+function moped(col,sw){
+  var l='stroke="'+col+'" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  return '<g '+l+' stroke-width="'+sw+'">'+
+    '<circle cx="-13" cy="0" r="7.8" stroke-width="'+(sw*1.6)+'"/><circle cx="13" cy="0" r="7.8" stroke-width="'+(sw*1.6)+'"/>'+
+    '<path d="M13 0L7.4 -16.4M-13 0L-8 -6M-21 -6.4Q-19.6 -11 -13 -11"/>'+
+    '<path d="M7.8 -14.6Q4.6 -5 -1 -4.4" stroke-width="'+(sw*2)+'"/>'+
+    '<path d="M4.4 -17.8H10.2M-15.4 -12H-5" stroke-width="'+(sw*1.9)+'"/>'+
+    '<path d="M-9.4 -12L-7.6 -8"/>'+
+    '</g><path d="M-9.4 -8.6H1.2Q3.6 -8.6 4.2 -6L5.4 1.4H-5.6Q-9.4 1.4 -9.4 -2.6Z" fill="'+col+'"/>'+
+    '<circle cx="-13" cy="0" r="1.8" fill="'+col+'"/><circle cx="13" cy="0" r="1.8" fill="'+col+'"/>';
+}
+function bikeAt(x,y,k){return '<g transform="translate('+f(x)+' '+f(y)+') scale('+k+')">'+bicycle(INK,1.6)+'</g>';}
+function mopedAt(x,y,k){return '<g transform="translate('+f(x)+' '+f(y)+') scale('+k+')">'+moped(INK,1.6)+'</g>';}
+/* wit M-onderbord (breedte w, hoogte h, bovenrand op y0) */
+function mPlate(w,h,y0,inner){
+  return '<rect x="'+f(-w/2)+'" y="'+f(y0)+'" width="'+w+'" height="'+h+'" rx="2.4" fill="#fff" stroke="#c9ccce" stroke-width=".8"/>'+inner;
+}
+/* blauw G-onderbord */
+function gPlate(w,h,y0,inner){
+  return '<rect x="'+f(-w/2)+'" y="'+f(y0)+'" width="'+w+'" height="'+h+'" rx="2.4" fill="'+FBLUE+'" stroke="#fff" stroke-width=".8"/>'+inner;
+}
+/* G VIII: de dikke lijn is de afbuigende voorrangsweg, de dunne lijnen zijn de zijwegen. Basis = bocht van onder naar links,
+   zijweg rechts (en boven); voor een bocht naar rechts wordt het hele beeld gespiegeld. */
+function bendPic(s,y0,right,top){
+  var g='<path d="M.5 .942V.73A.23 .23 0 0 0 .27 .5H.061" stroke-width=".115"/><path d="M.614 .5H.939'+(top?'M.5 .068V.392':'')+'" stroke-width=".072"/>';
+  return '<g transform="translate('+f(-s/2)+' '+f(y0)+') scale('+s+')'+(right?' translate(1 0) scale(-1 1)':'')+'" fill="none" stroke="#fff">'+g+'</g>';
+}
+function distText(it){var t=String(it&&it.dist||'150').replace(/[^0-9]/g,'').slice(0,4);return (t||'150')+'m';}
+/* code: [naam, breedte, hoogte, tekenfunctie(y0, it)] */
+var SUBDEF={
+  dist:['Afstand (G Ia)',56,16,function(y,it){var t=distText(it);return gPlate(56,16,y,letters(t,0,y+8,t.length>4?8.6:10.4,11.6,1.3,2.3,'#fff'));}],
+  stopdist:['STOP + afstand (G Ib)',56,16,function(y,it){return gPlate(56,16,y,letters('STOP '+distText(it),0,y+8,4.9,9.6,.9,1.5,'#fff'));}],
+  bl:['Voorrangsweg buigt naar links (G VIII)',42,42,function(y){return gPlate(42,42,y,bendPic(42,y,false,false));}],
+  blt:['Voorrangsweg buigt naar links, zijwegen rechts en boven (G VIII)',42,42,function(y){return gPlate(42,42,y,bendPic(42,y,false,true));}],
+  br:['Voorrangsweg buigt naar rechts (G VIII)',42,42,function(y){return gPlate(42,42,y,bendPic(42,y,true,false));}],
+  brt:['Voorrangsweg buigt naar rechts, zijwegen links en boven (G VIII)',42,42,function(y){return gPlate(42,42,y,bendPic(42,y,true,true));}],
+  m1:['Enkel fietsers (M1)',40,20,function(y){return mPlate(40,20,y,bikeAt(0,y+12.4,.62));}],
+  m8:['Enkel fietsers en bromfietsers (M8)',36,36,function(y){return mPlate(36,36,y,bikeAt(0,y+12.2,.6)+mopedAt(0,y+29.4,.6));}],
+  m9:['Fietsers uit beide richtingen (M9)',36,36,function(y){
+    return mPlate(36,36,y,bikeAt(0,y+12.6,.62)+arrowLine(7,y+21.6,-7,y+21.6,1.3,3.4,2,INK)+arrowLine(-7,y+28.6,7,y+28.6,1.3,3.4,2,INK));}],
+  m10:['Fietsers en bromfietsers uit beide richtingen (M10)',56,32,function(y){
+    return mPlate(56,32,y,mopedAt(-12.4,y+11,.46)+bikeAt(12.4,y+11,.46)+arrowLine(7,y+19.4,-7,y+19.4,1.3,3.4,2,INK)+arrowLine(-7,y+26.4,7,y+26.4,1.3,3.4,2,INK));}],
+  m2:['Uitgezonderd fietsers (M2)',56,32,function(y){
+    return mPlate(56,32,y,letters('UITGEZONDERD',0,y+5.6,3.6,5,.55,1.05,INK)+bikeAt(0,y+22.6,.66));}],
+  m3:['Uitgezonderd fietsers en bromfietsers A (M3)',56,32,function(y){
+    return mPlate(56,32,y,letters('UITGEZONDERD',0,y+5.6,3.6,5,.55,1.05,INK)+bikeAt(-12.4,y+18.6,.46)+mopedAt(12.4,y+18.6,.46)+letters('A',12.4,y+27.6,3.6,4.4,0,1,INK));}],
+  m4:['Fietsers in beide richtingen (M4)',56,16,function(y){
+    return mPlate(56,16,y,arrowLine(-21,y+2.2,-21,y+13.8,2,4.2,2.9,INK)+bikeAt(0,y+9.4,.48)+arrowLine(21,y+13.8,21,y+2.2,2,4.2,2.9,INK));}],
+  m5:['Fietsers en bromfietsers A in beide richtingen (M5)',56,32,function(y){
+    return mPlate(56,32,y,arrowLine(-19,y+6,-19,y+26,2,5,3,INK)+bikeAt(0,y+9.4,.46)+mopedAt(0,y+21,.46)+letters('A',0,y+27.8,3.6,4.4,0,1,INK)+arrowLine(19,y+26,19,y+6,2,5,3,INK));}]
+};
+/* welke onderborden bij welk bord, en waar het onderbord begint (net onder het bord) */
+var SUBS={
+  yield:[-11,['dist','stopdist','m1','m8','m9','m10']],
+  stop:[-11,['dist','m1','m8','m9','m10']],
+  b17:[-11,['dist','m9','m10']],
+  b15:[-11,['bl','blt','br','brt','dist']],
+  priority:[-7,['bl','blt','br','brt','dist']],
+  endpriority:[-7,['dist']],
+  noentry:[-11,['m2','m3']],
+  f19:[-10,['m4','m5']]
+};
+var DISTS=['50','100','125','150','200','250','300','500'];
+function subPlate(type,it){
+  var c=SUBS[type],d=it&&it.sub&&SUBDEF[it.sub];
+  if(!c||!d||c[1].indexOf(it.sub)<0)return '';
+  return '<g transform="translate(0,4)">'+d[3](c[0],it)+'</g>';
+}
+/* elk bord uit SUBS tekent zijn onderbord mee */
+Object.keys(SUBS).forEach(function(k){
+  var d0=TYPES[k].draw;
+  TYPES[k].draw=function(it){return d0(it)+subPlate(k,it);};
+});
+
 var LINES=['solid','dashed','ydashed','tsolid','tdashed'];
 var BERMS=['midberm','grasberm','verhardeberm','stoep','fietspad','parkeer'];
 var LANEMARKS=['stopline','sharks','arrow_s','arrow_r','arrow_l','arrow_sr','arrow_sl','arrow_mr','arrow_ml','bikesym'];
@@ -887,6 +978,8 @@ function sanitizeItem(raw){
   if(raw.beacon===false&&d.beacon)it.beacon=false;
   if(raw.nopost===true)it.nopost=true;
   if(raw.type==='b15'&&B15SIDE[raw.side])it.side=raw.side;
+  if(SUBS[raw.type]&&SUBS[raw.type][1].indexOf(raw.sub)>-1){it.sub=raw.sub;   /* onderbord */
+    if(/^[0-9]{1,4}$/.test(raw.dist))it.dist=raw.dist;}
   if(raw.pace>=20&&raw.pace<=400)it.pace=num(raw.pace,0);   /* eigen snelheid bij afspelen (voorbeeldsituaties) */
   if(raw.order>=1&&raw.order<=9)it.order=Math.floor(raw.order);
   if(it.order&&raw.hold>0&&raw.order2>it.order&&raw.order2<=9){it.hold=clamp(num(raw.hold,0),10,2000);it.order2=Math.floor(raw.order2);}   /* stopt na hold px en rijdt verder in stap order2 */   /* volgorde bij afspelen */
@@ -906,6 +999,6 @@ function sanitizeItem(raw){
 
 export {
   W,H,CX,CY,ROT,ARROW,DIRLABEL,COLORS,SVGNS,SHAPES,ROUTES,
-  TYPES,SECTIONS,ENTRY,LINES,BERMS,LANEMARKS,POSTS,B15LIST,
+  TYPES,SECTIONS,ENTRY,LINES,BERMS,LANEMARKS,POSTS,B15LIST,SUBS,SUBDEF,DISTS,
   copyPts,isPts,vbox,normV,follows,baseDims,dims,clamp,sanitizeItem
 };

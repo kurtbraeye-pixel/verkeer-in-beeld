@@ -1,7 +1,7 @@
 /* De app zelf: toestand, materiaalpaneel, tekenvlak, werkbalk, opslaan en exporteren. */
 import {
   W,H,CX,CY,ROT,DIRLABEL,COLORS,SVGNS,SHAPES,ROUTES,
-  TYPES,SECTIONS,ENTRY,LINES,BERMS,LANEMARKS,POSTS,B15LIST,
+  TYPES,SECTIONS,ENTRY,LINES,BERMS,LANEMARKS,POSTS,B15LIST,SUBS,SUBDEF,DISTS,
   copyPts,isPts,vbox,normV,follows,baseDims,dims,clamp,sanitizeItem
 } from './types.js';
 import {PRESETS,XPRESETS,RPRESETS} from './presets.js';
@@ -13,7 +13,7 @@ var store={cross:{items:[],vw:240,hw:240,arm:null},road:{items:[],roadW:280,orie
 var items=store.cross.items,roadS=store.road;
 var selId=null,uid=0,undoStack=[],redoStack=[],dir='bottom',curColor=COLORS[0],drag=null;
 var KEY='kruispunt-bouwer-v2';
-var APP_VERSION='v36';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
+var APP_VERSION='v37';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
 var ARMS=['top','bottom','left','right'];
 
 /* Zet bewaarde gegevens (localStorage of een geopend bestand) om naar de toestand van de app.
@@ -368,7 +368,7 @@ function renderInspector(it){
   if(it)requestAnimationFrame(function(){if(sel()===it)insPlace(it);});
   if(!it){body.hidden=true;empty.hidden=false;insKey='';return;}
   var d=TYPES[it.type];
-  var key=[it.id,it.type,(it.lanes||[]).join(''),d.color?it.color:'',it.state||'',it.beacon===false,!!it.solid,!!it.dash,it.blink||'',!!it.brake,it.side||'',it.order||'',it.route||'',scene].join('|');
+  var key=[it.id,it.type,(it.lanes||[]).join(''),d.color?it.color:'',it.state||'',it.beacon===false,!!it.solid,!!it.dash,it.blink||'',!!it.brake,it.side||'',it.sub||'',it.dist||'',it.order||'',it.route||'',scene].join('|');
   if(key===insKey){syncInspector(it);return;}
   insKey=key;empty.hidden=true;body.hidden=false;
   var h='<div class="ins-head"><h2>'+escHtml(itemLabel(it))+'</h2><button class="btn ghost icon" type="button" data-act="close" title="Sluiten (Esc)" aria-label="Sluiten">'+IC('x')+'</button></div>';
@@ -402,6 +402,14 @@ function renderInspector(it){
   if(it.type==='b15')h+=insField('Zijweg','<div class="b15grid">'+B15LIST.map(function(o){
     return '<button type="button" data-b15="'+o[0]+'"'+((it.side||'a')===o[0]?' class="on"':'')+' title="'+o[1]+' (B15'+o[0]+')" aria-label="'+o[1]+'">'+
       '<svg viewBox="-40 -92 80 78" aria-hidden="true">'+TYPES.b15.draw({side:o[0]})+'</svg></button>';}).join('')+'</div>');
+  if(SUBS[it.type]){   /* onderbord: kiezen uit wat bij dit bord past */
+    h+=insField('Onderbord','<div class="subgrid"><button type="button" data-sub=""'+(it.sub?'':' class="on"')+' title="Geen onderbord">Geen</button>'+
+      SUBS[it.type][1].map(function(c){var D=SUBDEF[c];
+        return '<button type="button" data-sub="'+c+'"'+(it.sub===c?' class="on"':'')+' title="'+D[0]+'" aria-label="'+D[0]+'">'+
+          '<svg viewBox="'+[-D[1]/2-1.5,-1.5,D[1]+3,D[2]+3].join(' ')+'" aria-hidden="true">'+D[3](0,{dist:it.dist})+'</svg></button>';}).join('')+'</div>');
+    if(it.sub==='dist'||it.sub==='stopdist')h+=insField('Afstand','<select data-k="dist" aria-label="Afstand">'+DISTS.map(function(v){
+      return '<option value="'+v+'"'+((it.dist||'150')===v?' selected':'')+'>'+v+' m</option>';}).join('')+'</select>');
+  }
   if(it.type==='tag')h+=insField('Letter','<input class="ins-text" type="text" data-k="text" maxlength="2" value="'+escHtml(it.text||'A')+'" aria-label="Letter">');
   if(it.type==='lanesign'){
     var L=it.lanes||['s','s'];
@@ -454,6 +462,7 @@ function syncInspector(it){
     else if(k==='brake')mutate(function(){if(el.checked)it.brake=true;else delete it.brake;});
     else if(k==='dash')mutate(function(){it.dash=el.checked;});
     else if(k==='speed')mutate(function(){it.text=el.value;});
+    else if(k==='dist')mutate(function(){it.dist=el.value;});
   });
   body.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
@@ -465,6 +474,7 @@ function syncInspector(it){
     if(b.hasAttribute('data-blink')){var bl=b.getAttribute('data-blink');mutate(function(){if(bl)it.blink=bl;else delete it.blink;});return;}
     if(b.hasAttribute('data-order')){var on=+b.getAttribute('data-order');mutate(function(){if(on)it.order=on;else{delete it.order;delete it.route;}});return;}
     if(b.hasAttribute('data-route')){var ro=b.getAttribute('data-route');mutate(function(){it.route=ro;});return;}
+    if(b.hasAttribute('data-sub')){var sb=b.getAttribute('data-sub');mutate(function(){if(sb)it.sub=sb;else{delete it.sub;delete it.dist;}});return;}
     if(b.hasAttribute('data-b15')){var sd=b.getAttribute('data-b15');mutate(function(){it.side=sd;});return;}
     if(b.hasAttribute('data-light')){var st=b.getAttribute('data-light');mutate(function(){it.state=st;});return;}
     if(b.hasAttribute('data-lane')){
@@ -1252,9 +1262,8 @@ document.getElementById('bAbout').onclick=function(){
    Na een nieuwe versie met NEWS verschijnt het altijd één keer, met de vernieuwingen bij de juiste stap.
    Bij een nieuwe versie: NEWS.id aanpassen en de items vervangen (step = 1, 2 of 3). */
 var WELCOME_OFF='verkeer-welkom-uit',NEWS_SEEN='verkeer-nieuws-gezien';
-var NEWS={id:'v36',items:[
-  {step:1,t:'Negen nieuwe voorbeelden: fietsstraat met inhalende fietser, woonerf, voetgangerszone, voorbehouden weg, weg met middenrijbaan, zebrapad, oversteekplaats voor fietsers, speelstraat en schoolstraat.'},
-  {step:2,t:'Nieuw in het materiaal: de ruiter, het bord oversteekplaats fietsers (F50) en het logo van de fietsstraat om op de weg te leggen.'}
+var NEWS={id:'v37',items:[
+  {step:2,t:'Onderborden: klik op een voorrangsbord, stopbord, C1 of F19 en kies bij "Onderbord" bijvoorbeeld een afstand, de afbuigende voorrangsweg of "fietsers uit beide richtingen".'}
 ]};
 function welcomeOff(){try{return localStorage.getItem(WELCOME_OFF)==='1';}catch(e){return false;}}
 function newsUnseen(){try{return localStorage.getItem(NEWS_SEEN)!==NEWS.id;}catch(e){return false;}}
