@@ -13,7 +13,7 @@ var store={cross:{items:[],vw:240,hw:240,arm:null},road:{items:[],roadW:280,orie
 var items=store.cross.items,roadS=store.road;
 var selId=null,uid=0,undoStack=[],redoStack=[],dir='bottom',curColor=COLORS[0],drag=null;
 var KEY='kruispunt-bouwer-v2';
-var APP_VERSION='v38';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
+var APP_VERSION='v39';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
 var ARMS=['top','bottom','left','right'];
 
 /* Zet bewaarde gegevens (localStorage of een geopend bestand) om naar de toestand van de app.
@@ -87,7 +87,7 @@ function renderSwatches(){
 }
 function renderPalette(){renderTiles();renderDpad();renderSwatches();}
 /* zoeken in het materiaal: toont alleen de passende tegels en klapt hun groepen open; leeg = alles zoals voordien */
-var ALIAS={b19:'smalle doorgang tegenliggers voorrang',b21:'smalle doorgang tegenliggers voorrang',b22:'fietser rood licht verkeerslicht',b23:'fietser rood licht verkeerslicht',
+var ALIAS={fietspad:'rood gemarkeerd fietser',b19:'smalle doorgang tegenliggers voorrang',b21:'smalle doorgang tegenliggers voorrang',b22:'fietser rood licht verkeerslicht',b23:'fietser rood licht verkeerslicht',
   a7a:'versmalling smal',a7b:'versmalling smal',a7c:'versmalling smal',versmalling:'smalle doorgang wegversmalling',oprit:'uitrit garage inrit',aardeweg:'pad veldweg zandweg',huis:'woning gebouw',
   agent_up:'politie agent bevoegd persoon',agent_side:'politie agent bevoegd persoon',light:'licht driekleurig',
   yield:'haaientanden driehoek voorrang',stop:'stoppen',priority:'voorrang',endpriority:'voorrang',b15:'voorrang',b17:'voorrang rechts',
@@ -374,7 +374,7 @@ function renderInspector(it){
   if(it)requestAnimationFrame(function(){if(sel()===it)insPlace(it);});
   if(!it){body.hidden=true;empty.hidden=false;insKey='';return;}
   var d=TYPES[it.type];
-  var key=[it.id,it.type,(it.lanes||[]).join(''),d.color?it.color:'',it.state||'',it.beacon===false,!!it.solid,!!it.dash,it.blink||'',!!it.brake,it.side||'',it.sub||'',it.dist||'',it.order||'',it.route||'',scene].join('|');
+  var key=[it.id,it.type,(it.lanes||[]).join(''),d.color?it.color:'',it.state||'',it.beacon===false,!!it.solid,!!it.dash,!!it.plain,it.blink||'',!!it.brake,it.side||'',it.sub||'',it.dist||'',it.order||'',it.route||'',scene].join('|');
   if(key===insKey){syncInspector(it);return;}
   insKey=key;empty.hidden=true;body.hidden=false;
   var h='<div class="ins-head"><h2>'+escHtml(itemLabel(it))+'</h2><button class="btn ghost icon" type="button" data-act="close" title="Sluiten (Esc)" aria-label="Sluiten">'+IC('x')+'</button></div>';
@@ -426,6 +426,7 @@ function renderInspector(it){
     h+='<label class="switch"><input type="checkbox" data-k="solid"'+(it.solid?' checked':'')+'> Volle lijnen tussen de stroken</label>';
   }
   if(it.type==='routepijl')h+='<label class="switch"><input type="checkbox" data-k="dash"'+(it.dash?' checked':'')+'> Streepjeslijn</label>';
+  if(it.type==='fietspad')h+='<label class="switch"><input type="checkbox" data-k="red"'+(it.plain?'':' checked')+'> Rood wegdek</label>';
   if(isPts(it))h+='<button class="btn" type="button" data-act="shape">Andere vorm</button>';
   h+='<div class="ins-actions"><button class="btn" type="button" data-act="dup">'+IC('copy')+'<span>Kopie</span></button>'+
     '<button class="btn danger" type="button" data-act="del">'+IC('trash')+'<span>Verwijderen</span></button></div>';
@@ -467,6 +468,7 @@ function syncInspector(it){
     else if(k==='solid')mutate(function(){it.solid=el.checked;});
     else if(k==='brake')mutate(function(){if(el.checked)it.brake=true;else delete it.brake;});
     else if(k==='dash')mutate(function(){it.dash=el.checked;});
+    else if(k==='red')mutate(function(){if(el.checked)delete it.plain;else it.plain=true;});
     else if(k==='speed')mutate(function(){it.text=el.value;});
     else if(k==='dist')mutate(function(){it.dist=el.value;});
   });

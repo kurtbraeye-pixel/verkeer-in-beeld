@@ -786,9 +786,9 @@ var TYPES={
     /* fietssuggestiestrook: enkel een rode strook, zonder markering */
     return '<rect x="'+(-it.w/2)+'" y="'+(-it.h/2)+'" width="'+it.w+'" height="'+it.h+'" fill="#b85c46"/>';
   }},
-  fietspad:{label:'Fietspad (rood)',kind:'base',stretch:'wh',w:90,h:500,tw:50,th:90,draw:function(it){
-    /* gemarkeerd fietspad: rood, met aan beide zijden een witte onderbroken streep */
-    return '<rect x="'+(-it.w/2)+'" y="'+(-it.h/2)+'" width="'+it.w+'" height="'+it.h+'" fill="#c4513f"/>'+
+  fietspad:{label:'Fietspad',kind:'base',stretch:'wh',w:90,h:500,tw:50,th:90,draw:function(it){
+    /* gemarkeerd fietspad: aan beide zijden een witte onderbroken streep, standaard op rood wegdek (it.plain = zonder rood) */
+    return (it.plain?'':'<rect x="'+(-it.w/2)+'" y="'+(-it.h/2)+'" width="'+it.w+'" height="'+it.h+'" fill="#c4513f"/>')+
       '<g transform="translate('+(-it.w/2+3)+' 0)">'+dashes(it.h,20,20,6,WHITE)+'</g>'+
       '<g transform="translate('+(it.w/2-3)+' 0)">'+dashes(it.h,20,20,6,WHITE)+'</g>';
   }},
@@ -1042,6 +1042,7 @@ function sanitizeItem(raw){
   if(typeof raw.text==='string'&&raw.text)it.text=raw.text.slice(0,3);
   if(raw.solid)it.solid=true;
   if(raw.dash)it.dash=true;
+  if(raw.plain===true&&raw.type==='fietspad')it.plain=true;   /* fietspad zonder rood wegdek */
   if(raw.beacon===false&&d.beacon)it.beacon=false;
   if(raw.nopost===true)it.nopost=true;
   if(raw.type==='b15'&&B15SIDE[raw.side])it.side=raw.side;

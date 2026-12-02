@@ -12,6 +12,7 @@ function I(type,x,y,o){
   if(o.text)it.text=o.text;
   if(o.state)it.state=o.state;
   if(o.nopost)it.nopost=true;
+  if(o.plain)it.plain=true;
   if(o.pace)it.pace=o.pace;
   if(d.stretch){it.w=o.w||d.w;it.h=o.h||d.h;}
   if(type==='vlak')it.pts=copyPts(o.pts||SHAPES[2]);
@@ -306,7 +307,7 @@ var XPRESETS=[
 ];
 /* fietser C aan een rood licht met B22 (rechts af) of B23 (rechtdoor); A fietst op het fietspad, B steekt over op het zebrapad */
 function redBike(right){
-  return [I('fietspad',600,705,{w:40,h:310}),I('fietspad',190,530,{rot:90,w:40,h:380}),I('fietspad',810,530,{rot:90,w:40,h:380}),
+  return [I('fietspad',600,705,{w:40,h:310,plain:true}),I('fietspad',190,530,{rot:90,w:40,h:380,plain:true}),I('fietspad',810,530,{rot:90,w:40,h:380,plain:true}),
     I('zebra',660,420,{rot:90,w:180,h:56}),
     I('light',650,650,{state:'red'}),I(right?'b22':'b23',700,690,{s:.6}),I('light',290,600,{rot:90,state:'green'}),
     I('car',540,690,{color:C.white}),
