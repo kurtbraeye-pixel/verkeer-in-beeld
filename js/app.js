@@ -13,7 +13,7 @@ var store={cross:{items:[],vw:240,hw:240,arm:null},road:{items:[],roadW:280,orie
 var items=store.cross.items,roadS=store.road;
 var selId=null,uid=0,undoStack=[],redoStack=[],dir='bottom',curColor=COLORS[0],drag=null;
 var KEY='kruispunt-bouwer-v2';
-var APP_VERSION='v40';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
+var APP_VERSION='v41';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
 var ARMS=['top','bottom','left','right'];
 
 /* Zet bewaarde gegevens (localStorage of een geopend bestand) om naar de toestand van de app.
@@ -1325,9 +1325,9 @@ document.getElementById('bAbout').onclick=function(){
    Na een nieuwe versie met NEWS verschijnt het altijd één keer, met de vernieuwingen bij de juiste stap.
    Bij een nieuwe versie: NEWS.id aanpassen en de items vervangen (step = 1, 2 of 3). */
 var WELCOME_OFF='verkeer-welkom-uit',NEWS_SEEN='verkeer-nieuws-gezien';
-var NEWS={id:'v38',items:[
-  {step:1,t:'Zeven nieuwe voorbeelden uit les 10: smalle doorgang (B19 en B21), een uitrit, een parking of een aardeweg verlaten, en de fietser die door het rode licht mag (B22 en B23).'},
-  {step:2,t:'Nieuw in het materiaal: de borden B19, B21, B22, B23 en A7, en bij de bermen een vernauwing, een uitrit, een aardeweg en een huis.'}
+var NEWS={id:'v41',items:[
+  {step:1,t:'De bochtpijl pas je nu aan in hoogte en breedte, bijvoorbeeld een lange pijl met een korte bocht aan de punt.'},
+  {step:3,t:'Nieuw: Knutselbladen. Druk grondplannen af op A3 (kruispunt, T-kruispunt, drie rotondes) en knipbladen op A4 met auto\u2019s, fietsers, fietspaden, fietssuggestiestroken en alle voorrangsborden. Zo leggen cursisten zelf hun situaties.'}
 ]};
 function welcomeOff(){try{return localStorage.getItem(WELCOME_OFF)==='1';}catch(e){return false;}}
 function newsUnseen(){try{return localStorage.getItem(NEWS_SEEN)!==NEWS.id;}catch(e){return false;}}
@@ -1617,7 +1617,120 @@ function printSheet(o,img){
   var imgs=[].slice.call(box.querySelectorAll('img'));
   Promise.all(imgs.map(function(im){return im.complete?0:new Promise(function(r){im.onload=im.onerror=r;});})).then(function(){window.print();});
 }
-window.addEventListener('afterprint',function(){document.getElementById('print').innerHTML='';});
+window.addEventListener('afterprint',function(){
+  document.getElementById('print').innerHTML='';
+  var ps=document.getElementById('pageSize');if(ps)ps.remove();
+});
+
+/* ---------- knutselbladen: grondplannen (A3) en knipbladen (A4) waarmee cursisten zelf situaties leggen en naspelen ----------
+   Alles op dezelfde schaal: 1 px van het tekenvlak = 0,32 mm, zodat een grondplan (1000×860) op A3 past.
+   Zet in het afdrukvenster de schaal op 100% (werkelijke grootte), anders passen de stukken niet meer op het plan. */
+var KMM=.32,KW=594,KH=797,kSeq=0;   /* knipblad: 190×255 mm bruikbaar op A4 */
+var KCUT=' fill="none" stroke="#8a8a8a" stroke-width="1.3" stroke-dasharray="6 4"';
+var KCOL=['#d33a2f','#2d63c8','#f2b705'];
+var KBOARDS=[
+  {id:'k4',name:'Kruispunt',svg:function(){return crossSvg({vw:240,hw:240,arm:null});}},
+  {id:'kt',name:'T-kruispunt',svg:function(){return crossSvg({vw:240,hw:240,arm:'top'});}},
+  {id:'r0',name:'Rotonde zonder fietspad',svg:function(){return roundSvg(250,'');}},
+  {id:'rr',name:'Rotonde met fietspad op de rotonde',svg:function(){return roundSvg(250,'ring');}},
+  {id:'ra',name:'Rotonde met fietspad buiten de rotonde',svg:function(){return roundSvg(250,'apart');}}
+];
+/* elk grondplan krijgt zijn eigen tegelpatroon (een id mag maar één keer op de pagina staan) */
+function kBoardSvg(b,cls){
+  var id='kpv'+(++kSeq);
+  return '<svg class="'+cls+'" viewBox="0 0 1000 860" aria-hidden="true"><defs><pattern id="'+id+'" width="36" height="36" patternUnits="userSpaceOnUse">'+
+    '<path d="M0 0H36M0 0V36" stroke="#8d7a4c" stroke-opacity=".22" stroke-width="1.5" fill="none"/></pattern></defs>'+
+    b.svg().replace(/url\(#paving\)/g,'url(#'+id+')')+'</svg>';
+}
+/* één onderdeel tekenen zoals in de app, op (x,y), zonder het hele itemSvg-kader */
+function kPiece(it,x,y){
+  it.s=1;it.rot=it.rot||0;it.x=0;it.y=0;
+  return '<g transform="translate('+x+' '+y+') rotate('+it.rot+')">'+TYPES[it.type].draw(it)+'</g>';
+}
+function kRect(x,y,w,h,r){return '<rect x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" rx="'+r+'"'+KCUT+'/>';}
+/* rijen met weggebruikers, één kleur per rij */
+function kRows(type,per,cw,ch){
+  var g='',rh=KH/3;
+  KCOL.forEach(function(c,r){
+    var y=rh*r+rh/2,step=KW/per,i;
+    for(i=0;i<per;i++){var x=step*i+step/2;g+=kRect(x,y,cw,ch,type==='car'?16:8)+kPiece({type:type,color:c},x,y);}
+  });
+  return g;
+}
+/* lange stroken (zo lang als een arm van het kruispunt) en korte stukken voor bochten en rotondes */
+function kStrips(type,w){
+  var g='',gap=w+20,n=Math.floor((KH-10)/gap),y0=(KH-n*gap)/2+gap/2,i;
+  for(i=0;i<n;i++){
+    var y=y0+i*gap;
+    g+=kPiece({type:type,w:w,h:380,rot:90},206,y)+kRect(206,y,380,w,0);
+    g+=kPiece({type:type,w:w,h:160,rot:90},498,y)+kRect(498,y,160,w,0);
+  }
+  return g;
+}
+/* voorrangsborden met een lipje onderaan: plooi het naar achter en het bord blijft rechtop staan */
+var KSIGNS=['yield','yield','yield','stop','stop','stop','priority','priority','priority','endpriority','endpriority',
+  'b15:a','b15:c','b15:f','b15:b','b15:g','b15:d','b15:e','b17','b17','b19','b21','b22','b23'];
+function kSigns(){
+  var g='',cols=6,cw=KW/cols,ch=KH/4;
+  KSIGNS.forEach(function(k,i){
+    var p=k.split(':'),it={type:p[0]},x=cw*(i%cols)+cw/2,y=ch*Math.floor(i/cols)+ch/2-2,hw=40;
+    if(p[1])it.side=p[1];
+    g+=kPiece(it,x,y)+'<g transform="translate('+x+' '+y+')">'+
+      '<path d="M'+(-hw)+' -86H'+hw+'V75H16V98H-16V75H'+(-hw)+'Z"'+KCUT+'/>'+
+      '<path d="M-16 75H16" stroke="#555" stroke-width="1.2" stroke-dasharray="2 3"/></g>';
+  });
+  return g;
+}
+var KSHEETS=[
+  {id:'cars',name:'Auto’s',tip:'Drie kleuren, vier van elk.',n:1,svg:function(){return kRows('car',4,84,136);}},
+  {id:'bikes',name:'Fietsers',tip:'Drie kleuren, zes van elk.',n:1,svg:function(){return kRows('bike',6,46,86);}},
+  {id:'fp',name:'Fietspaden',tip:'Lange stroken (zo lang als een arm van het kruispunt) en korte stukken.',n:2,svg:function(){return kStrips('fietspad',90);}},
+  {id:'fs',name:'Fietssuggestiestroken',tip:'Lange stroken en korte stukken.',n:1,svg:function(){return kStrips('suggestie',70);}},
+  {id:'signs',name:'Voorrangsborden',tip:'B1, B5, B9, B11, alle B15, B17, B19, B21, B22 en B23.',n:1,svg:kSigns}
+];
+function kSheetSvg(s,cls){return '<svg class="'+cls+'" viewBox="0 0 '+KW+' '+KH+'" aria-hidden="true">'+s.svg()+'</svg>';}
+var FOOT='<footer>Verkeer in beeld · Kurt Braeye · Ligo Midden- en Zuid-West-Vlaanderen</footer>';
+function kBoardPage(b){
+  return '<section class="kpage a3">'+kBoardSvg(b,'kb')+'<div class="kside"><h1>'+b.name+'</h1>'+
+    '<p class="kname">Naam</p><p class="kname">Datum</p>'+
+    '<p>Leg auto’s, fietsers, stroken en borden op het plan en speel de situatie na. Wie mag eerst rijden?</p>'+FOOT+'</div></section>';
+}
+function kCutPage(s){
+  var tip=s.id==='signs'?'Knip langs de stippellijn en plooi het lipje onderaan naar achter: zo blijft het bord rechtop staan.':'Knip langs de stippellijn.';
+  return '<section class="kpage a4"><h1>'+s.name+'</h1><p>'+s.tip+' '+tip+'</p>'+kSheetSvg(s,'kc')+'</section>';
+}
+function kPrint(html,size,margin){
+  var box=document.getElementById('print');box.innerHTML=html;
+  var st=document.getElementById('pageSize')||document.createElement('style');
+  st.id='pageSize';st.textContent='@media print{@page{size:'+size+';margin:'+margin+'}}';
+  document.head.appendChild(st);
+  setTimeout(function(){window.print();},60);
+}
+document.getElementById('bCraft').onclick=function(){
+  var c=openDialog('<h2 id="modalTitle">Knutselbladen</h2>'+
+    '<p class="small">Cursisten leggen zelf hun situatie: een grondplan op A3, en auto’s, fietsers, stroken en borden die ze uit A4-bladen knippen. Alles staat op dezelfde schaal.</p>'+
+    '<h3 class="khead">Grondplannen <small>A3 liggend</small></h3><div class="kboards">'+
+    KBOARDS.map(function(b){return '<label class="kcard"><input type="checkbox" data-kb="'+b.id+'" checked>'+kBoardSvg(b,'kthumb')+'<span>'+b.name+'</span></label>';}).join('')+'</div>'+
+    '<h3 class="khead">Knipbladen <small>A4 staand</small></h3><div class="ksheets">'+
+    KSHEETS.map(function(s){return '<div class="krow">'+kSheetSvg(s,'kmini')+'<div><b>'+s.name+'</b><span>'+s.tip+'</span></div>'+
+      '<label>Bladen <input type="number" min="0" max="20" value="'+s.n+'" data-ks="'+s.id+'"></label></div>';}).join('')+'</div>'+
+    '<p class="small">Zet in het afdrukvenster de schaal op 100% (werkelijke grootte), anders passen de stukken niet op het plan. Kies "Opslaan als PDF" om de bladen door te sturen.</p>'+
+    '<div class="row"><button class="btn" type="button" data-close>Sluiten</button>'+
+    '<button class="btn" type="button" id="kCut"><svg class="ic"><use href="#i-print"/></svg>Knipbladen (A4)</button>'+
+    '<button class="btn primary" type="button" id="kBoard"><svg class="ic"><use href="#i-print"/></svg>Grondplannen (A3)</button></div>','wide');
+  c.querySelector('#kBoard').onclick=function(){
+    var h=KBOARDS.filter(function(b){return c.querySelector('[data-kb="'+b.id+'"]').checked;}).map(kBoardPage).join('');
+    if(!h)return;closeModal();kPrint(h,'A3 landscape','8mm');
+  };
+  c.querySelector('#kCut').onclick=function(){
+    var h='';
+    KSHEETS.forEach(function(s){
+      var n=clamp(Math.round(+c.querySelector('[data-ks="'+s.id+'"]').value)||0,0,20),i;
+      s.n=n;for(i=0;i<n;i++)h+=kCutPage(s);
+    });
+    if(!h)return;closeModal();kPrint(h,'A4 portrait','10mm');
+  };
+};
 
 renderPalette();
 var openKey='kruispunt-bouwer-open';

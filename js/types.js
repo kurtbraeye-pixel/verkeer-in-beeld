@@ -89,6 +89,7 @@ function octagon(r,cy){
   var pts=[];for(var i=0;i<8;i++){var a=(i*45+22.5)*Math.PI/180;pts.push((r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1));}
   return pts.join(' ');
 }
+var clipSeq=0;
 function signWrap(plate){
   return '<g transform="translate(0,4)"><rect x="-3.5" y="-16" width="7" height="86" fill="#9aa1a6" stroke="#6c737a" stroke-width="1"/><rect x="-10" y="66" width="20" height="5" rx="2" fill="#6c737a"/>'+plate+'</g>';
 }
@@ -625,10 +626,12 @@ var TYPES={
       '<rect x="-16" y="-16" width="32" height="32" fill="'+ORANGE+'" stroke="'+INK+'" stroke-width="1.3"/></g>');
   }},
   endpriority:{label:'Einde voorrangsweg (B11)',kind:'object',follow:true,w:68,h:150,draw:function(){
-    return signWrap('<defs><clipPath id="epc"><polygon points="600,70 1130,600 600,1130 70,600"/></clipPath></defs>'+
+    /* elke tekening een eigen id: een clipPath in een verborgen deel van de pagina (materiaalpaneel, venster) werkt niet */
+    var id='epc'+(++clipSeq);
+    return signWrap('<defs><clipPath id="'+id+'"><polygon points="600,70 1130,600 600,1130 70,600"/></clipPath></defs>'+
       '<g transform="translate(0,-45) scale(0.066) translate(-600,-600)">'+
       '<rect x="216" y="216" width="768" height="768" rx="70" transform="rotate(45 600 600)" fill="#fff"/>'+
-      '<g clip-path="url(#epc)"><line x1="1400" y1="-200" x2="-200" y2="1400" stroke="#111" stroke-width="185"/></g>'+
+      '<g clip-path="url(#'+id+')"><line x1="1400" y1="-200" x2="-200" y2="1400" stroke="#111" stroke-width="185"/></g>'+
       '<g fill="#e8801a" stroke="#111" stroke-width="24" stroke-linejoin="miter"><polygon points="270,600 600,270 710,380 380,710"/><polygon points="930,600 600,930 490,820 820,490"/></g>'+
       '<rect x="216" y="216" width="768" height="768" rx="70" transform="rotate(45 600 600)" fill="none" stroke="#111" stroke-width="29"/></g>');
   }},

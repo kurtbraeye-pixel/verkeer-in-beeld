@@ -430,6 +430,33 @@ body.inking .presbar{opacity:1}
 .mc .box{width:5mm; height:5mm; border:1.5px solid #000; display:inline-flex; align-items:center; justify-content:center; font-size:10pt; flex:none}
 .mc li.ok{font-weight:700}
 .sheet footer{margin-top:8mm; font-size:8pt; color:#555}
+/* knutselbladen: venster en afdruk */
+.khead{margin:var(--sp-3) 0 var(--sp-2); font-size:var(--fs-md); font-weight:600}
+.khead small{font-weight:400; color:var(--muted); margin-left:var(--sp-1)}
+.kboards{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:var(--sp-2)}
+.kcard{position:relative; display:flex; flex-direction:column; gap:4px; padding:var(--sp-2); border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); cursor:pointer; font-size:var(--fs-xs); line-height:1.3}
+.kcard:has(input:checked){border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
+.kcard input{position:absolute; top:calc(var(--sp-2) + 4px); left:calc(var(--sp-2) + 4px); width:18px; height:18px; accent-color:var(--accent)}
+.kthumb{width:100%; aspect-ratio:1000/860; border-radius:var(--r-sm); display:block}
+.ksheets{display:flex; flex-direction:column; gap:var(--sp-2)}
+.krow{display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-2); border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface)}
+.krow>div{flex:1; display:flex; flex-direction:column; gap:2px; min-width:0}
+.krow b{font-size:var(--fs-sm); font-weight:500}
+.krow span,.krow label{font-size:var(--fs-xs); color:var(--muted)}
+.krow label{display:flex; align-items:center; gap:var(--sp-1)}
+.krow input{width:56px}
+.kmini{width:46px; height:62px; flex:none; background:#fff; border:1px solid var(--line); border-radius:3px}
+.kpage{font-family:var(--font); color:#000}
+.kpage.a3{display:flex; gap:6mm; align-items:stretch}
+.kpage .kb{width:320mm; height:275.2mm; flex:none; display:block}
+.kside{display:flex; flex-direction:column; gap:4mm; font-size:11pt; min-width:0; flex:1}
+.kside .kname{border-bottom:1px solid #000; padding-top:5mm}
+.kside h1{font-size:18pt; font-weight:600; margin:0}
+.kside p{margin:0}
+.kside footer{margin-top:auto; font-size:8pt; color:#555}
+.kpage.a4 h1{font-size:15pt; font-weight:600; margin:0 0 1mm}
+.kpage.a4 p{margin:0 0 3mm; font-size:10pt}
+.kpage .kc{width:190mm; height:255mm; display:block}
 /* voorbeeld in het werkbladvenster: een verkleinde A4-pagina */
 .card.wide{max-width:1040px}
 /* welkomstscherm: rondleiding in 3 stappen */
@@ -473,8 +500,8 @@ body.inking .presbar{opacity:1}
   html,body{height:auto; background:#fff; color:#000; display:block; padding:0}
   body>*:not(#print){display:none!important}
   #print{display:block}
-  #print .sheet{break-after:page}
-  #print .sheet:last-child{break-after:auto}
+  #print .sheet,#print .kpage{break-after:page}
+  #print .sheet:last-child,#print .kpage:last-child{break-after:auto}
 }
 
 /* ===== Smalle schermen (tablet staand, gsm) ===== */
