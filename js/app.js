@@ -13,7 +13,7 @@ var store={cross:{items:[],vw:240,hw:240,arm:null},road:{items:[],roadW:280,orie
 var items=store.cross.items,roadS=store.road;
 var selId=null,uid=0,undoStack=[],redoStack=[],dir='bottom',curColor=COLORS[0],drag=null;
 var KEY='kruispunt-bouwer-v2';
-var APP_VERSION='v39';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
+var APP_VERSION='v40';   /* moet gelijk zijn aan VERSION in sw.js; anders verschijnt de melding "nieuwe versie" */
 var ARMS=['top','bottom','left','right'];
 
 /* Zet bewaarde gegevens (localStorage of een geopend bestand) om naar de toestand van de app.
@@ -330,14 +330,22 @@ function selMarkup(it){
     if(d.stretch.indexOf('h')>-1)out+=handle('h-h','h+',mx,y1,'sq')+handle('h-h','h-',mx,y0,'sq');
     if(d.stretch==='wh')out+=handle('h-size','wh',x1,y1,'size');
   }else out+=handle('h-size','resize',x1,y1,'size');
+  /* routepijl: blokjes op de rand om breedte en hoogte te veranderen (niet bij een pijl die in die richting plat is) */
+  if(it.type==='routepijl'){
+    var rb=vbox(it.pts);
+    if(rb[2]-rb[0]>4)out+=handle('h-w','pw+',x1,my,'sq')+handle('h-w','pw-',x0,my,'sq');
+    if(rb[3]-rb[1]>4)out+=handle('h-h','ph+',mx,y1,'sq')+handle('h-h','ph-',mx,y0,'sq');
+  }
   out+=handle('h-rot','rotate',mx,y0-38*HS,'rot');
   if(isPts(it)){
-    var n=it.pts.length,pp=it.pts,sc=it.s,nm=it.type==='routepijl'?n-1:n;
+    /* de + om een punt bij te zetten is er alleen bij het verdrijvingsvlak */
+    var n=it.pts.length,pp=it.pts,sc=it.s,nm=it.type==='routepijl'?0:n;
     for(k=0;k<nm;k++){
       var a=pp[k],b=pp[(k+1)%n];
       out+='<g data-h="m:'+k+'" class="h-v" transform="translate('+((a[0]+b[0])/2*sc)+' '+((a[1]+b[1])/2*sc)+')"><circle r="'+(7*HS)+'" fill="#fff" stroke="#cc4e06" stroke-width="2.5"/><path d="M-3.5 0H3.5M0 -3.5V3.5" stroke="#cc4e06" stroke-width="2"/></g>';
     }
     for(k=0;k<n;k++){
+      if(it.type==='routepijl'&&k>0&&k<n-1)continue;   /* routepijl: alleen begin- en eindpunt; de bocht vorm je met de randblokjes */
       out+='<g data-h="v:'+k+'" class="h-v" transform="translate('+(pp[k][0]*sc)+' '+(pp[k][1]*sc)+')"><circle r="'+(10*HS)+'" fill="#cc4e06" stroke="#fff" stroke-width="3"/></g>';
     }
   }
@@ -528,6 +536,13 @@ svg.addEventListener('pointerdown',function(e){
       var mi=+mode.slice(2),pp=it.pts,a=pp[mi],b2=pp[(mi+1)%pp.length];
       pp.splice(mi+1,0,[(a[0]+b2[0])/2,(a[1]+b2[1])/2]);
       drag={mode:'vertex',id:selId,i:mi+1,before:before};
+    }else if(mode==='pw+'||mode==='pw-'||mode==='ph+'||mode==='ph-'){
+      /* routepijl uitrekken. Ligt de staart (eerste punt) aan die rand en wijst hij die kant op,
+         dan wordt alleen het rechte stuk langer; anders rekt de hele pijl mee. */
+      var ax=mode[1]==='w'?0:1,sg=mode[2]==='+'?1:-1,rb2=vbox(it.pts),P0=it.pts[0],P1=it.pts[1],
+        tl=Math.hypot(P0[0]-P1[0],P0[1]-P1[1])||1,edgeV=sg>0?rb2[ax+2]:rb2[ax];
+      drag={mode:'pstretch',id:selId,ax:ax,sg:sg,bb:rb2,pts0:copyPts(it.pts),
+        tail:Math.abs(P0[ax]-edgeV)<.5&&sg*(P0[ax]-P1[ax])/tl>.7,before:before};
     }else if(mode==='rotate'||mode==='resize'){
       drag={mode:mode,id:selId,s0:it.s,d0:Math.max(10,Math.hypot(p.x-it.x,p.y-it.y)),before:before};
     }else{
@@ -557,6 +572,17 @@ svg.addEventListener('pointermove',function(e){
     else[0,90,180,270,360].forEach(function(k){if(Math.abs(a-k)<6)a=k;});
     it.rot=Math.round(a)%360;
   }else if(drag.mode==='vertex'){var lq=toLocal(p,it);it.pts[drag.i]=[lq.x/it.s,lq.y/it.s];}
+  else if(drag.mode==='pstretch'){
+    var lr=toLocal(p,it),ax2=drag.ax,sg2=drag.sg,v=(ax2?lr.y:lr.x)/it.s-sg2*(14+8/it.s),p0=drag.pts0;
+    if(drag.tail){
+      var A=p0[0],B=p0[1],tl2=Math.hypot(A[0]-B[0],A[1]-B[1])||1,u=[(A[0]-B[0])/tl2,(A[1]-B[1])/tl2];
+      var t=Math.max(10,(v-B[ax2])/u[ax2]);
+      it.pts=copyPts(p0);it.pts[0]=[B[0]+u[0]*t,B[1]+u[1]*t];
+    }else{
+      var lo=drag.bb[ax2],hi=drag.bb[ax2+2],anc=sg2>0?lo:hi,fac=Math.max(20,sg2*(v-anc))/(hi-lo);
+      it.pts=p0.map(function(q){var r=q.slice();r[ax2]=anc+(q[ax2]-anc)*fac;return r;});
+    }
+  }
   else if(drag.mode==='stretch'){
     var c={x:drag.cx,y:drag.cy,rot:it.rot},lp=toLocal(p,c),sx=0,sy=0,ra=it.rot*Math.PI/180;
     if(drag.sgx){
@@ -574,7 +600,7 @@ svg.addEventListener('pointermove',function(e){
 });
 function endDrag(){
   if(!drag)return;
-  if(drag.mode==='vertex'){var vt=find(drag.id);if(vt)normV(vt);}
+  if(drag.mode==='vertex'||drag.mode==='pstretch'){var vt=find(drag.id);if(vt)normV(vt);}
   if(snap()!==drag.before)pushHistory(drag.before);
   drag=null;render();
 }
