@@ -154,6 +154,7 @@ function glyph(ch,w,h,sw){
     case 'E':return 'M'+f(w)+' 0H0V'+f(h)+'H'+f(w)+'M0 '+f(h/2)+'H'+f(w*.88);
     case 'F':return 'M'+f(w)+' 0H0V'+f(h+e)+'M0 '+f(h*.48)+'H'+f(w*.85);
     case 'I':return 'M'+f(r)+' '+f(-e)+'V'+f(h+e);
+    case 'B':var hu=h*.47,rx=w*.45;return 'M0 '+f(hu)+'V0H'+f(w*.92-rx)+arc(rx*.92,hu/2,0,1,[w*.92-rx,hu])+'H0V'+f(h)+'H'+f(w-rx)+arc(rx,(h-hu)/2,0,0,[w-rx,hu])+'H0';
     case 'D':ru=w*.55;return 'M0 0H'+f(w-ru)+arc(ru,ru,0,1,[w,ru])+'V'+f(h-ru)+arc(ru,ru,0,1,[w-ru,h])+'H0Z';
     case 'R':ru=h*.28;return 'M0 '+f(h+e)+'V0H'+f(w-ru)+arc(ru,ru,0,1,[w-ru,2*ru])+'H0M'+f(w*.45)+' '+f(2*ru)+'L'+f(w)+' '+f(h+e);
     case 'G':return 'M'+f(w)+' '+f(r*.95)+arc(r,r,0,0,[0,r])+'V'+f(h-r)+arc(r,r,0,0,[w,h-r])+'V'+f(h*.56)+'H'+f(w*.52);
@@ -601,6 +602,7 @@ var TYPES={
   f19:{label:'Eenrichtingsverkeer (F19)',kind:'object',follow:true,w:56,h:150,draw:function(){
     return signWrap(squarePlate(54,'<path d="M0 -61.5L10.5 -49H3.2V-19.5H-3.2V-49H-10.5Z" fill="#fff"/>'));
   }},
+  f17:{label:'Busstrook (F17)',kind:'object',follow:true,w:82,h:150,draw:function(){return signWrap(busPlate());}},
   f50:{label:'Oversteekplaats fietsers (F50)',kind:'object',follow:true,w:56,h:150,draw:function(){return signWrap(squarePlate(50,'<path fill="#fff" d="M0 -55.8L20.4 -20.3H-20.4Z"/><path fill="'+INK+'" fill-rule="evenodd" d="'+PIC.f50d+'"/>'));}},
   f49:{label:'Oversteekplaats voetgangers (F49)',kind:'object',follow:true,w:56,h:150,draw:function(){
     /* vierkant bord: witte driehoek met voetganger tussen twee onderbroken lijnen */
@@ -697,6 +699,14 @@ var TYPES={
   }},
   ydashed:{label:'Gele onderbroken lijn',kind:'mark',follow:true,stretch:'h',w:16,h:180,tw:16,th:100,draw:function(it){
     return dashes(it.h,28,18,11,'#f2c200');
+  }},
+  wdashed:{label:'Brede onderbroken lijn',kind:'mark',follow:true,stretch:'h',w:28,h:180,tw:24,th:100,draw:function(it){
+    /* scheidt bijvoorbeeld de busstrook van de gewone rijstrook */
+    return dashes(it.h,40,26,22,WHITE);
+  }},
+  busmark:{label:'BUS op het wegdek',kind:'mark',follow:true,w:104,h:100,tw:90,th:90,draw:function(){
+    /* uitgerekte letters, leesbaar voor wie naar boven rijdt */
+    return letters('BUS',0,0,26,90,9,7,WHITE);
   }},
   stopline:{label:'Stopstreep',kind:'mark',follow:true,stretch:'w',w:120,h:28,tw:100,th:28,draw:function(it){
     return '<rect x="'+(-it.w/2)+'" y="-11" width="'+it.w+'" height="22" fill="'+WHITE+'"/>';
@@ -861,6 +871,14 @@ function cyclePlate(end){
   return s;
 }
 /* F12a/F12b woonerf: liggend wit bord (600×400) met blauw vlak; einde = rode schuine balk */
+/* F17 busstrook: liggend blauw bord met witte binnenlijn, een gewone en een brede onderbroken streep, en BUS onder elkaar */
+function busPlate(){
+  var s='<rect x="-37.5" y="-63" width="75" height="50" rx="5" fill="'+FBLUE+'" stroke="#fff" stroke-width="1.2"/>'+
+    '<rect x="-34" y="-59.5" width="68" height="43" rx="3" fill="none" stroke="#fff" stroke-width="1.6"/>',k;
+  [-55.4,-41.6,-27.6].forEach(function(y){s+='<rect x="-11.4" y="'+y+'" width="1.3" height="5.6" fill="#fff"/>';});
+  for(k=0;k<5;k++)s+='<rect x="9.9" y="'+(-55.6+k*8.1).toFixed(1)+'" width="1.9" height="4.6" fill="#fff"/>';
+  return s+letters('B',21.7,-51.6,6.8,9.6,0,1.7,'#fff')+letters('U',21.7,-37.4,6.8,9.6,0,1.7,'#fff')+letters('S',21.7,-23.4,6.8,9.6,0,1.7,'#fff');
+}
 function homePlate(end){
   return '<rect x="-37.5" y="-63" width="75" height="50" rx="4.5" fill="#fff" stroke="#c9ccce" stroke-width=".8"/><rect x="-32.1" y="-57.3" width="64.2" height="39.2" rx="1.2" fill="'+FBLUE+'"/>'+
     '<path fill="#fff" fill-rule="evenodd" d="'+PIC.f12w+'"/>'+(end?'<path fill="'+RED+'" d="'+PIC.f12r+'"/>':'');
@@ -981,12 +999,12 @@ Object.keys(SUBS).forEach(function(k){
   TYPES[k].draw=function(it){return d0(it)+subPlate(k,it);};
 });
 
-var LINES=['solid','dashed','ydashed','tsolid','tdashed'];
+var LINES=['solid','dashed','ydashed','wdashed','tsolid','tdashed'];
 var BERMS=['midberm','grasberm','verhardeberm','stoep','fietspad','parkeer'];
-var LANEMARKS=['stopline','sharks','arrow_s','arrow_r','arrow_l','arrow_sr','arrow_sl','arrow_mr','arrow_ml','bikesym'];
+var LANEMARKS=['stopline','sharks','arrow_s','arrow_r','arrow_l','arrow_sr','arrow_sl','arrow_mr','arrow_ml','bikesym','busmark'];
 /* alles op een paal (borden, lichten): die komen op de hoek rechts van de naderende bestuurder */
 var POSTS=['light','stop','yield','priority','endpriority','b15','b17','b19','b21','b22','b23','a7a','a7b','a7c',
-  'a21','a25','c3','c31a','c31b','c43','d5','d7','e1','e3','e9a','f19','f49','f50','a23','f4a','f4b','school','f111','f113','f12a','f12b','f99a','f99b','f99c','f101a','f101b','f101c','f103','f105','speelstraat','schoolstraat','noentry','ahead','mergesign','mergesign_l','lanesign','workwarn'];
+  'a21','a25','c3','c31a','c31b','c43','d5','d7','e1','e3','e9a','f17','f19','f49','f50','a23','f4a','f4b','school','f111','f113','f12a','f12b','f99a','f99b','f99c','f101a','f101b','f101c','f103','f105','speelstraat','schoolstraat','noentry','ahead','mergesign','mergesign_l','lanesign','workwarn'];
 
 var SECTIONS=[
   {el:'t-veh',entries:[{type:'car'},{type:'bus'},{type:'truck'},{type:'tram'},{type:'motor'},{type:'brom'},{type:'bike'},{type:'ruiter'},{type:'ambulance'},{type:'police'},{type:'fire'},{type:'ped'}]},
@@ -999,10 +1017,10 @@ var SECTIONS=[
     {type:'c43',text:'50'}]},   /* de snelheid kies je in het eigenschappenpaneel */
   {el:'t-sign-d',entries:[{type:'ahead'},{type:'d5'},{type:'d7'}]},
   {el:'t-sign-e',entries:[{type:'e1'},{type:'e3'},{type:'e9a'}]},
-  {el:'t-sign-f',entries:[{type:'f4a'},{type:'f4b'},{type:'school'},{type:'f111'},{type:'f113'},{type:'f12a'},{type:'f12b'},{type:'f99a'},{type:'f99b'},{type:'f99c'},{type:'f101a'},{type:'f101b'},{type:'f101c'},{type:'f103'},{type:'f105'},{type:'speelstraat'},{type:'schoolstraat'},{type:'f19'},{type:'f49'},{type:'f50'},{type:'mergesign'},{type:'mergesign_l'},{type:'lanesign',lanes:['l','s','r']}]},
-  {el:'t-mark',entries:[{type:'solid'},{type:'dashed'},{type:'ydashed'},{type:'stopline'},{type:'sharks'},{type:'zebra'},{type:'fietsoversteek'},{type:'f111mark'},{type:'vlak'},
+  {el:'t-sign-f',entries:[{type:'f4a'},{type:'f4b'},{type:'school'},{type:'f111'},{type:'f113'},{type:'f12a'},{type:'f12b'},{type:'f99a'},{type:'f99b'},{type:'f99c'},{type:'f101a'},{type:'f101b'},{type:'f101c'},{type:'f103'},{type:'f105'},{type:'speelstraat'},{type:'schoolstraat'},{type:'f17'},{type:'f19'},{type:'f49'},{type:'f50'},{type:'mergesign'},{type:'mergesign_l'},{type:'lanesign',lanes:['l','s','r']}]},
+  {el:'t-mark',entries:[{type:'solid'},{type:'dashed'},{type:'ydashed'},{type:'wdashed'},{type:'stopline'},{type:'sharks'},{type:'zebra'},{type:'fietsoversteek'},{type:'f111mark'},{type:'vlak'},
     {type:'arrow_s'},{type:'arrow_r'},{type:'arrow_l'},{type:'arrow_sr'},{type:'arrow_sl'},{type:'arrow_mr'},{type:'arrow_ml'},
-    {type:'bikesym'},{type:'opstelvak'},{type:'zigzag'},{type:'tramrails'}]},
+    {type:'bikesym'},{type:'busmark'},{type:'opstelvak'},{type:'zigzag'},{type:'tramrails'}]},
   {el:'t-berm',entries:[{type:'midberm'},{type:'grasberm'},{type:'verhardeberm'},{type:'stoep'},{type:'fietspad'},{type:'suggestie'},{type:'parkeer'},{type:'asfalt'},{type:'versmalling'},{type:'oprit'},{type:'aardeweg'},{type:'huis'}]},
   {el:'t-works',entries:[{type:'workwarn'},{type:'tsolid'},{type:'tdashed'},{type:'barrier'},{type:'cone'},{type:'baken'}]},
   {el:'t-obst',entries:[{type:'tree'},{type:'carD'},{type:'truckD'},{type:'triangleI'},{type:'kuil'}]},
@@ -1054,7 +1072,7 @@ function sanitizeItem(raw){
   if(raw.pace>=20&&raw.pace<=400)it.pace=num(raw.pace,0);   /* eigen snelheid bij afspelen (voorbeeldsituaties) */
   if(raw.order>=1&&raw.order<=9)it.order=Math.floor(raw.order);
   if(it.order&&raw.hold>0&&raw.order2>it.order&&raw.order2<=9){it.hold=clamp(num(raw.hold,0),10,2000);it.order2=Math.floor(raw.order2);}   /* stopt na hold px en rijdt verder in stap order2 */   /* volgorde bij afspelen */
-  if(it.order&&['s','l','r','u','ml','mr','o','p','k','v'].indexOf(raw.route)>-1)it.route=raw.route;
+  if(it.order&&['s','l','r','u','ml','mr','o','or','vr','p','k','v'].indexOf(raw.route)>-1)it.route=raw.route;
   if(d.signals&&['l','r','h'].indexOf(raw.blink)>-1)it.blink=raw.blink;
   if(d.signals&&raw.brake===true)it.brake=true;
   if(d.stretch||raw.type==='vlak'){

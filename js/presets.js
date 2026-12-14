@@ -197,8 +197,42 @@ var PRESETS=[
     return [I('aardeweg',830,400,{rot:90,w:100,h:380})].concat(edgeLines(372,628),[I('dashed',500,430,{h:860}),
       go(I('car',570,760,{color:C.red}),1),go(I('car',830,400,{rot:270,color:C.green}),2,'r'),
       tagAt(510,760,'A'),tagAt(830,340,'C')]);
+  }},
+  {id:'p24',label:'Busstrook: dwarsen naar een parking',roadW:408,
+    q:{question:'A wil de parking rechts oprijden. Mag A over de busstrook rijden?',answers:['Ja, je mag de busstrook dwarsen om een parking of zijweg op te rijden','Nee, de busstrook is alleen voor bussen','Alleen als er geen bus in de buurt is','Alleen buiten de spitsuren'],correct:0},
+    build:function(){
+    var out=[I('asfalt',852,250,{w:300,h:300})],y;
+    for(y=140;y<=380;y+=80)out.push(I('solid',935,y,{rot:90,h:130}));
+    return out.concat(busRoad(100,400),[I('car',935,180,{rot:90,color:C.white}),I('car',935,260,{rot:90,color:C.green}),I('e9a',730,470,{s:.7}),
+      arrowAt(650,480,[[500,640],[500,420],[502,382],[515,352],[540,333],[570,326],[800,326]]),
+      go(I('car',500,720,{color:C.red}),1,'r'),tagAt(430,720,'A')]);
+  }},
+  {id:'p25',label:'Busstrook: voorsorteren om rechts af te slaan',roadW:408,
+    q:{question:'A wil aan het kruispunt rechts afslaan. Wat mag A?',answers:['Op de busstrook voorsorteren en dan rechts afslaan','Niets: rechts afslaan mag hier niet door de busstrook','Eerst stoppen tot er zeker geen bus meer komt','Vanaf de linker rijstrook rechts afslaan'],correct:0},
+    build:function(){
+    return [I('asfalt',860,230,{w:320,h:220})].concat(busRoad(120,340),[I('stopline',564,385,{w:250}),I('light',735,375,{state:'green'}),
+      arrowAt(660,470,[[500,660],[500,640],[510,600],[540,550],[600,490],[628,460],[628,360],[631,322],[645,298],[665,288],[694,285],[820,285]]),
+      go(I('car',500,740,{color:C.red}),1,'vr'),tagAt(430,740,'A')]);
+  }},
+  {id:'p26',label:'Busstrook: uitwijken voor een hindernis',roadW:408,
+    q:{question:'Een defecte auto staat stil op de rijstrook van A. Tegenligger B komt eraan. Wat mag A?',answers:['De defecte auto voorbijrijden via de busstrook, als dat veilig kan','Wachten tot de defecte auto weggesleept is','Links voorbijrijden: B moet voor A stoppen','Niets: op de busstrook mag je nooit rijden'],correct:0},
+    build:function(){
+    return busRoad().concat([I('carD',500,400,{color:C.white}),I('triangleI',500,520),
+      arrowAt(565,385,[[500,710],[500,690],[520,640],[580,595],[628,570],[628,330],[628,250],[600,190],[540,140],[505,110],[500,60]]),
+      go(I('car',500,790,{color:C.red}),1,'or'),go(I('car',372,220,{rot:180,color:C.blue}),1),
+      tagAt(430,790,'A'),tagAt(300,220,'B')]);
   }}
 ];
+/* weg met een rijstrook voor tegenliggers, de eigen rijstrook en rechts een busstrook (brede onderbroken lijn, BUS, bord F17);
+   g0–g1 = waar de rechter kantstreep onderbroken is (ingang van een parking of zijstraat) */
+function busRoad(g0,g1){
+  var out=[I('solid',308,430,{h:860}),I('dashed',436,430,{h:860}),I('wdashed',564,430,{h:860}),I('busmark',628,700),I('f17',745,830,{s:.8})];
+  if(g0==null)out.push(I('solid',692,430,{h:860}));
+  else out.push(I('solid',692,g0/2,{h:g0}),I('solid',692,(g1+860)/2,{h:860-g1}));
+  return out;
+}
+/* routepijl op (x,y) met punten in tekenvlak-coördinaten */
+function arrowAt(x,y,abs){return I('routepijl',x,y,{pts:abs.map(function(p){return [p[0]-x,p[1]-y];})});}
 /* smalle doorgang: vernauwing aan beide kanten; prA = A (van onder) heeft voorrang (B21), anders B (van boven) */
 function narrowRoad(prA){
   var a=go(I('car',570,760,{color:C.red}),1,'v'),b=go(I('car',430,90,{rot:180,color:C.blue}),1,'v');
